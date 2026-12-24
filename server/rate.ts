@@ -22,13 +22,18 @@ export function clientIp(req: IncomingMessage, trustCf: boolean) {
 
 export function createLimiter() {
   const hits = new Map<string, { count: number; until: number }>();
+  const sweep = (now: number) => {
+    for (const [key, entry] of hits) if (entry.until <= now) hits.delete(key);
+  };
+  // keys hold IP addresses: the privacy page promises to forget them after about an hour
+  setInterval(() => sweep(Date.now()), 60_000).unref();
 
   return (key: string, max: number, windowMs: number) => {
     const now = Date.now();
     let entry = hits.get(key);
     if (!entry || entry.until <= now) {
       if (hits.size >= MAX_KEYS) {
-        for (const [k, v] of hits) if (v.until <= now) hits.delete(k);
+        sweep(now);
         // still full: drop the oldest
         if (hits.size >= MAX_KEYS) hits.delete(hits.keys().next().value!);
       }

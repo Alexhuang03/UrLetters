@@ -1,0 +1,244 @@
+/* each particle has --x --y --r, from 0 to 1. negative delays: the scene is already
+   populated at the first frame, and stays so when paused */
+.fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  container-type: size;
+  pointer-events: none;
+}
+
+.fx i {
+  position: absolute;
+  top: 0;
+  left: calc(var(--x) * 100%);
+  animation: fx-fall calc(6s + var(--r) * 6s) linear calc(var(--y) * -12s) infinite;
+}
+
+.card3d:is([data-still], [data-open]) .fx i { animation-play-state: paused; }
+
+/* ── behind the frame ── */
+[data-fx="snow"] i {
+  width: calc(3px + var(--r) * 5px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.92;
+}
+
+[data-fx="embers"] i {
+  width: calc(3px + var(--r) * 3px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffe2a0;
+  box-shadow: 0 0 8px 2px rgb(255 160 60 / 0.8);
+  animation-name: fx-rise;
+}
+
+[data-fx="stars"] i {
+  top: calc(4% + var(--y) * 60%);
+  width: calc(10px + var(--r) * 12px);
+  aspect-ratio: 1;
+  background: #ffdf86;
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+  animation: fx-twinkle calc(2.5s + var(--r) * 3s) ease-in-out calc(var(--x) * -5s) infinite;
+}
+
+[data-fx="fireworks"] i {
+  --c: #ffd977;
+  top: calc(2% + var(--y) * 34%);
+  left: calc(var(--x) * 72%);
+  width: calc(24cqw + var(--r) * 20cqw);
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(var(--c) 0 4deg, transparent 4deg 20deg);
+  mask: radial-gradient(closest-side, transparent 30%, #000 34% 62%, transparent 64% 74%, #000 78% 92%, transparent 96%);
+  animation: fx-burst calc(3.2s + var(--r) * 2.4s) ease-out calc(var(--x) * -5s) infinite;
+}
+[data-fx="fireworks"] i:nth-child(3n + 1) { --c: #ff8fa3; }
+[data-fx="fireworks"] i:nth-child(3n + 2) { --c: #9fe0ff; }
+
+[data-fx="bats"] i {
+  top: calc(6% + var(--y) * 46%);
+  left: 0;
+  width: calc(26px + var(--r) * 26px);
+  aspect-ratio: 9 / 4;
+  background: #160c24;
+  clip-path: polygon(0 30%, 18% 0, 30% 30%, 40% 22%, 44% 0, 50% 14%, 56% 0, 60% 22%, 70% 30%, 82% 0, 100% 30%, 84% 48%, 74% 78%, 62% 62%, 50% 100%, 38% 62%, 26% 78%, 16% 48%);
+  animation:
+    fx-fly calc(8s + var(--r) * 6s) linear calc(var(--x) * -12s) infinite,
+    fx-flap 280ms ease-in-out calc(var(--y) * -1s) infinite alternate;
+}
+
+[data-fx="gulls"] i {
+  top: calc(8% + var(--y) * 40%);
+  left: 0;
+  width: calc(20px + var(--r) * 22px);
+  aspect-ratio: 9 / 4;
+  background: linear-gradient(#fff 45%, #b9c6d8);
+  clip-path: polygon(0 42%, 20% 8%, 38% 20%, 50% 46%, 62% 20%, 80% 8%, 100% 42%, 80% 32%, 64% 48%, 50% 84%, 36% 48%, 20% 32%);
+  animation:
+    fx-fly calc(12s + var(--r) * 8s) linear calc(var(--x) * -20s) infinite,
+    fx-flap 750ms ease-in-out calc(var(--y) * -1s) infinite alternate;
+}
+
+[data-fx="butterflies"] i {
+  top: calc(34% + var(--y) * 50%);
+  width: calc(16px + var(--r) * 10px);
+  aspect-ratio: 1;
+  --in: #ffc15a;
+  --out: #c2461f;
+  /* body, then wings */
+  background: linear-gradient(90deg, transparent 45%, #3a2420 45% 55%, transparent 55%), radial-gradient(closest-side, var(--in) 45%, var(--out) 95%);
+  clip-path: polygon(50% 34%, 78% 2%, 100% 12%, 92% 50%, 74% 56%, 86% 78%, 70% 98%, 50% 68%, 30% 98%, 14% 78%, 26% 56%, 8% 50%, 0 12%, 22% 2%);
+  animation:
+    fx-flutter calc(8s + var(--r) * 6s) ease-in-out calc(var(--y) * -14s) infinite alternate,
+    fx-fold 190ms ease-in-out calc(var(--x) * -1s) infinite alternate;
+}
+[data-fx="butterflies"] i:nth-child(3n) { --in: #9fd0ff; --out: #2f5fae; }
+[data-fx="butterflies"] i:nth-child(3n + 1) { --in: #ffd9e4; --out: #cf4f7d; }
+
+[data-fx="bubbles"] i {
+  width: calc(8px + var(--r) * 16px);
+  aspect-ratio: 1;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fff 9%, transparent 16%), radial-gradient(circle, transparent 52%, rgb(255 190 220 / 0.45) 72%, rgb(150 235 255 / 0.65));
+  animation-name: fx-rise;
+  animation-duration: calc(9s + var(--r) * 6s);
+}
+
+/* ── over the whole card ── */
+[data-fx="confetti"] i {
+  width: 7px;
+  height: 12px;
+  border-radius: 1px;
+  background: #e4604e;
+  animation-name: fx-tumble;
+}
+[data-fx="confetti"] i:nth-child(4n + 1) { background: #f2b84b; }
+[data-fx="confetti"] i:nth-child(4n + 2) { background: #4fa3a5; }
+[data-fx="confetti"] i:nth-child(4n + 3) { background: #7d6bb0; }
+
+[data-fx="petals"] i {
+  width: calc(10px + var(--r) * 7px);
+  aspect-ratio: 5 / 4;
+  border-radius: 75% 10% 75% 40%;
+  background: linear-gradient(120deg, #ffe3e0, #ee9aa4);
+  box-shadow: 0 1px 2px rgb(80 20 30 / 0.25);
+  animation-name: fx-drift;
+  animation-duration: calc(9s + var(--r) * 6s);
+}
+
+[data-fx="hearts"] i {
+  width: 20px;
+  height: 18px;
+  background: #e4566a;
+  clip-path: path("M10 18 C-3 8 1 0 5.5 0 C8 0 10 2 10 4 C10 2 12 0 14.5 0 C19 0 23 8 10 18 Z");
+  scale: calc(0.5 + var(--r) * 0.8);
+  animation-name: fx-rise;
+}
+[data-fx="hearts"] i:nth-child(odd) { background: #f59aa5; }
+
+@keyframes fx-fall {
+  from { transform: translate(0, -6cqh); }
+  50% { transform: translate(calc((var(--r) - 0.5) * 22cqw), 50cqh); }
+  to { transform: translate(0, 106cqh); }
+}
+
+@keyframes fx-tumble {
+  from { transform: translate(0, -6cqh) rotate3d(1, 0.6, 0.3, 0deg); }
+  to { transform: translate(calc((var(--r) - 0.5) * 30cqw), 106cqh) rotate3d(1, 0.6, 0.3, 1440deg); }
+}
+
+@keyframes fx-drift {
+  from { transform: translate(0, -6cqh) rotate(0deg); }
+  25% { transform: translate(9cqw, 22cqh) rotate(80deg); }
+  50% { transform: translate(-4cqw, 50cqh) rotate(150deg); }
+  75% { transform: translate(8cqw, 78cqh) rotate(260deg); }
+  to { transform: translate(-2cqw, 106cqh) rotate(340deg); }
+}
+
+@keyframes fx-rise {
+  from { transform: translate(0, 104cqh); opacity: 0; }
+  10% { opacity: 0.95; }
+  70% { opacity: 0.95; }
+  to { transform: translate(calc((var(--r) - 0.5) * 34cqw), 4cqh); opacity: 0; }
+}
+
+@keyframes fx-twinkle {
+  from, to { transform: scale(0.25); opacity: 0.25; }
+  50% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes fx-burst {
+  from { transform: scale(0); opacity: 1; }
+  50% { transform: scale(1); opacity: 1; }
+  85%, to { transform: translateY(6%) scale(1.1); opacity: 0; }
+}
+
+@keyframes fx-fly {
+  from { transform: translate(-20cqw, 0); }
+  50% { transform: translate(50cqw, -8cqh); }
+  to { transform: translate(112cqw, 3cqh); }
+}
+
+@keyframes fx-flutter {
+  from { transform: translate(-14cqw, 6cqh) rotate(-24deg); }
+  25% { transform: translate(6cqw, -5cqh) rotate(18deg); }
+  50% { transform: translate(-3cqw, -11cqh) rotate(-12deg); }
+  75% { transform: translate(16cqw, -3cqh) rotate(26deg); }
+  to { transform: translate(24cqw, -13cqh) rotate(8deg); }
+}
+
+@keyframes fx-fold {
+  to { scale: 0.35 1; }
+}
+
+@keyframes fx-flap {
+  to { scale: 1 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx i { animation-play-state: paused; }
+}
+
+/* ── thrown from a theme button ── --far: how far, --sink: then down (or up), --spin: turns on the way */
+.burst { --far: 44px; --sink: 0px; --spin: 0deg; position: absolute; inset: 0; pointer-events: none; }
+
+.burst[data-fx] i {
+  position: absolute;
+  top: calc(50% - 6px);
+  left: calc(50% - 6px);
+  width: calc(8px + var(--r) * 7px);
+  --dx: calc(cos(var(--a) * 1turn) * var(--far) * (0.7 + var(--r) * 0.6));
+  --dy: calc(sin(var(--a) * 1turn) * var(--far) * (0.7 + var(--r) * 0.6));
+  animation: fx-throw 1200ms cubic-bezier(0.15, 0.7, 0.4, 1) both;
+}
+
+.burst[data-fx="butterflies"] { --far: 58px; --sink: -26px; --spin: 40deg; }
+.burst[data-fx="snow"] { --far: 40px; --sink: 46px; }
+.burst[data-fx="snow"] i { background: #9fc6e6; }
+.burst[data-fx="stars"] { --far: 60px; --spin: 90deg; }
+.burst[data-fx="stars"] i { background: #dd9f24; }
+.burst[data-fx="embers"] { --far: 32px; --sink: -58px; }
+.burst[data-fx="embers"] i { width: calc(4px + var(--r) * 3px); }
+.burst[data-fx="confetti"] { --far: 52px; --sink: 60px; --spin: 540deg; }
+.burst[data-fx="hearts"] { --far: 36px; --sink: -48px; }
+.burst[data-fx="hearts"] i { width: 20px; }
+.burst[data-fx="petals"] { --far: 46px; --sink: 34px; --spin: 300deg; }
+.burst[data-fx="bubbles"] { --far: 34px; --sink: -44px; }
+.burst[data-fx="bubbles"] i { border-color: #8fb9d6; }
+.burst[data-fx="bats"] { --far: 78px; --sink: -30px; }
+.burst[data-fx="bats"] i { width: calc(16px + var(--r) * 12px); }
+
+@keyframes fx-throw {
+  from { transform: scale(0.2); opacity: 0; }
+  12% { opacity: 1; }
+  60% { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--spin) * 0.6)); opacity: 1; }
+  to { transform: translate(calc(var(--dx) * 1.15), calc(var(--dy) + var(--sink))) rotate(var(--spin)) scale(0.6); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst { display: none; }
+}

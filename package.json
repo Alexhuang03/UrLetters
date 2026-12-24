@@ -11,13 +11,24 @@
     "check": "tsc",
     "test": "node --test \"server/**/*.test.ts\"",
     "build": "tsc && vite build",
-    "start": "node server/main.ts"
+    "start": "node --env-file-if-exists=.env server/main.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@fontsource-variable/dancing-script": "^5.3.1",
+    "@fontsource-variable/gelasio": "^5.3.1",
+    "@fontsource-variable/noto-sans-sc": "^5.3.2",
+    "@fontsource-variable/noto-serif-sc": "^5.3.2",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/courier-prime": "^5.3.1",
+    "@fontsource/lxgw-wenkai-tc": "^5.3.2",
+    "@fontsource/patrick-hand": "^5.3.1",
+    "@fontsource/zcool-kuaile": "^5.3.1",
+    "@fontsource/zcool-xiaowei": "^5.3.1",
+    "@fontsource/zhi-mang-xing": "^5.3.1",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

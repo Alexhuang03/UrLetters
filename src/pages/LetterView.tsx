@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import type { Letter } from "../../shared/api.ts";
 import { ApiError, errorMessage, getLetter } from "../api.ts";
 import { LetterCard } from "../components/LetterCard.tsx";
+import { useStrings } from "../i18n/index.ts";
 import { Link } from "../router.tsx";
 
 export function LetterView({ token }: { token: string }) {
+  const t = useStrings();
   const [letter, setLetter] = useState<Letter>();
   const [error, setError] = useState<unknown>();
   const [attempt, setAttempt] = useState(0);
@@ -24,10 +26,10 @@ export function LetterView({ token }: { token: string }) {
   if (letter) {
     return (
       <>
-        <h1 className="sr-only">Une lettre pour vous</h1>
+        <h1 className="sr-only">{t.common.forYou}</h1>
         <LetterCard {...letter} />
         <p className="after">
-          <Link to="/ecrire">Écrire à votre tour</Link>
+          <Link to="/">{t.letter.reply}</Link>
         </p>
       </>
     );
@@ -36,10 +38,10 @@ export function LetterView({ token }: { token: string }) {
   if (error instanceof ApiError && (error.code === "not_found" || error.code === "invalid_input")) {
     return (
       <div className="panel">
-        <h1>Lettre introuvable</h1>
-        <p>Ce lien ne mène à aucune lettre. Elle a peut-être été supprimée.</p>
+        <h1>{t.letter.gone}</h1>
+        <p>{t.letter.goneText}</p>
         <Link className="button" to="/">
-          Retour à l'accueil
+          {t.common.home}
         </Link>
       </div>
     );
@@ -48,16 +50,16 @@ export function LetterView({ token }: { token: string }) {
   if (error) {
     return (
       <div className="panel">
-        <h1>Impossible d'afficher la lettre</h1>
+        <h1>{t.letter.failed}</h1>
         <p role="alert" className="error">
           {errorMessage(error)}
         </p>
         <button type="button" onClick={() => setAttempt(attempt + 1)}>
-          Réessayer
+          {t.common.retry}
         </button>
       </div>
     );
   }
 
-  return <p role="status">Chargement de la lettre…</p>;
+  return <p role="status">{t.letter.loading}</p>;
 }

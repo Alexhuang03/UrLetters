@@ -6,12 +6,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test, type TestContext } from "node:test";
+import { PLAIN, PRIVACY_VERSION } from "../shared/api.ts";
 import { createApp, type Options } from "./app.ts";
+import { turnstile } from "./captcha.ts";
+import { brevo } from "./mail.ts";
 
 const PASSWORD = "correct horse battery";
-const ALICE = { email: "alice@example.com", password: PASSWORD };
-const BOB = { email: "bob@example.com", password: PASSWORD };
-const LETTER = { title: "Hello", body: "Dear you,\n\nSee you soon.", signature: "A.", cover: "collines" };
+const CONSENT = { privacy: PRIVACY_VERSION, lang: "fr" };
+const ALICE = { email: "alice@example.com", password: PASSWORD, ...CONSENT };
+const BOB = { email: "bob@example.com", password: PASSWORD, ...CONSENT };
+const LETTER = {
+  title: "Hello",
+  body: "Dear you,\n\nSee you soon.",
+  signature: "A.",
+  cover: "collines",
+  look: { font: "hand", ink: "blue", paper: "kraft", stickers: [{ id: "cat", x: 20, y: 80 }] },
+};
 
 async function start(t: TestContext, options: Partial<Options> = {}) {
   const dir = mkdtempSync(join(tmpdir(), "urletters-"));
@@ -86,11 +96,11 @@ test("signup, me, logout, login", async (t) => {
 
   assert.deepEqual((await api("GET", "/api/me")).body, { user: null });
 
-  const signup = await api("POST", "/api/signup", { email: "  Alice@Example.COM ", password: PASSWORD });
+  const signup = await api("POST", "/api/signup", { ...ALICE, email: "  Alice@Example.COM " });
   assert.equal(signup.status, 201);
-  assert.deepEqual(signup.body, { email: ALICE.email });
+  assert.deepEqual(signup.body, { email: ALICE.email, verified: true });
   assert.match(signup.setCookie, /^__Host-sid=[\w-]{43}; Path=\/; HttpOnly; SameSite=Lax; Secure; Max-Age=2592000$/);
-  assert.deepEqual((await api("GET", "/api/me")).body, { user: { email: ALICE.email } });
+  assert.deepEqual((await api("GET", "/api/me")).body, { user: { email: ALICE.email, verified: true } });
 
   // neither the password nor the session token is stored as is
   const [user] = sql("SELECT pass FROM users");
@@ -108,8 +118,8 @@ test("signup, me, logout, login", async (t) => {
 
   const login = await api("POST", "/api/login", ALICE);
   assert.equal(login.status, 200);
-  assert.deepEqual(login.body, { email: ALICE.email });
-  assert.deepEqual((await api("GET", "/api/me")).body, { user: { email: ALICE.email } });
+  assert.deepEqual(login.body, { email: ALICE.email, verified: true });
+  assert.deepEqual((await api("GET", "/api/me")).body, { user: { email: ALICE.email, verified: true } });
 });
 
 test("expired sessions are refused and purged", async (t) => {
@@ -159,7 +169,7 @@ test("letter create, list, read, delete", async (t) => {
     list.body.map((l: { token: string }) => l.token),
     [second.body.token, first.body.token],
   );
-  assert.deepEqual(Object.keys(list.body[0]).sort(), ["body", "cover", "createdAt", "signature", "title", "token"]);
+  assert.deepEqual(Object.keys(list.body[0]).sort(), ["body", "cover", "createdAt", "look", "signature", "title", "token"]);
 
   const read = await client()("GET", `/api/letters/${first.body.token}`);
   assert.equal(read.status, 200);
@@ -255,8 +265,9 @@ test("the longest allowed letter fits under the body cap", async (t) => {
   const { client } = await start(t);
   const api = client();
   await api("POST", "/api/signup", ALICE);
+  const look = { font: "script", ink: "purple", paper: "parchment", stickers: Array(12).fill({ id: "x".repeat(20), x: 100, y: 100 }) };
   // control characters are the worst case once JSON-escaped
-  const worst = { title: "é".repeat(80), body: `a${"\u0001".repeat(4999)}`, signature: "é".repeat(60), cover: "x".repeat(40) };
+  const worst = { title: "é".repeat(80), body: `a${"\u0001".repeat(4999)}`, signature: "é".repeat(60), cover: "x".repeat(40), look };
   assert.equal((await api("POST", "/api/letters", worst)).status, 201);
 });
 
@@ -294,6 +305,18 @@ test("invalid input", async (t) => {
     { ...LETTER, cover: undefined },
     { ...LETTER, cover: "x".repeat(41) },
     { ...LETTER, cover: "https://evil.test/a.png" },
+    { ...LETTER, look: undefined },
+    { ...LETTER, look: null },
+    { ...LETTER, look: { ...LETTER.look, font: "url(https://evil.test)" } },
+    { ...LETTER, look: { ...LETTER.look, ink: "#fff" } },
+    { ...LETTER, look: { ...LETTER.look, paper: ["plain"] } },
+    { ...LETTER, look: { ...LETTER.look, stickers: "cat" } },
+    { ...LETTER, look: { ...LETTER.look, stickers: Array(13).fill({ id: "cat", x: 1, y: 1 }) } },
+    { ...LETTER, look: { ...LETTER.look, stickers: [null] } },
+    { ...LETTER, look: { ...LETTER.look, stickers: [{ id: "../cat", x: 1, y: 1 }] } },
+    { ...LETTER, look: { ...LETTER.look, stickers: [{ id: "cat", x: "1", y: 1 }] } },
+    { ...LETTER, look: { ...LETTER.look, stickers: [{ id: "cat", x: 1.5, y: 1 }] } },
+    { ...LETTER, look: { ...LETTER.look, stickers: [{ id: "cat", x: 1, y: 101 }] } },
     { ...LETTER, body: 5 },
   ];
   for (const input of letters) {
@@ -420,7 +443,7 @@ test("password change ends other sessions", async (t) => {
 
   const done = await phone("POST", "/api/account/password", { current: PASSWORD, password: next });
   assert.equal(done.status, 204);
-  assert.deepEqual((await phone("GET", "/api/me")).body, { user: { email: ALICE.email } });
+  assert.deepEqual((await phone("GET", "/api/me")).body, { user: { email: ALICE.email, verified: true } });
   assert.deepEqual((await laptop("GET", "/api/me")).body, { user: null });
   assert.equal((await client()("POST", "/api/login", ALICE)).status, 401);
   assert.equal((await client()("POST", "/api/login", { ...ALICE, password: next })).status, 200);
@@ -464,18 +487,229 @@ test("account routes need a session, same origin, and are rate limited", async (
   assert.deepEqual(statuses, [...Array(10).fill(401), 429]);
 });
 
-test("a database without covers is upgraded", async (t) => {
+test("a database without covers and looks is upgraded", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "urletters-old-"));
   const path = join(dir, "old.db");
   const old = new DatabaseSync(path);
   old.exec("CREATE TABLE letters (id INTEGER PRIMARY KEY, token TEXT, user_id INTEGER, title TEXT, body TEXT, signature TEXT, created_at INTEGER)");
+  old.exec("INSERT INTO letters (token, title, body, signature) VALUES ('old', 'Hello', 'Dear you', '')");
   old.close();
   const server = createApp({ dbPath: path, distDir: dir });
   server.emit("close");
   t.after(() => rmSync(dir, { recursive: true, force: true }));
 
   const db = new DatabaseSync(path);
-  const columns = db.prepare("SELECT name FROM pragma_table_info('letters')").all().map((row) => row.name);
+  const letter = db.prepare("SELECT cover, look FROM letters").get()!;
   db.close();
-  assert.ok(columns.includes("cover"));
+  assert.equal(letter.cover, "");
+  assert.deepEqual(JSON.parse(letter.look as string), PLAIN);
+});
+
+test("signup requires a valid captcha when Turnstile is on", async (t) => {
+  const seen: string[] = [];
+  const captcha = { siteKey: "site-key", verify: async (token: string) => (seen.push(token), token === "human") };
+  const { client, sql } = await start(t, { captcha });
+  const api = client();
+
+  const config = await api("GET", "/api/config");
+  assert.deepEqual(config.body, { captchaSiteKey: "site-key" });
+  assert.match(config.headers.get("content-security-policy")!, /script-src 'self' https:\/\/challenges\.cloudflare\.com; frame-src https:\/\/challenges\.cloudflare\.com$/);
+
+  for (const token of [undefined, "", 5, "x".repeat(2049), "robot"]) {
+    const res = await api("POST", "/api/signup", { ...ALICE, captcha: token });
+    assert.equal(res.status, 403);
+    assert.equal(res.body.error, "captcha_failed");
+  }
+  assert.deepEqual(seen, ["robot"]);
+  assert.equal(sql("SELECT * FROM users").length, 0);
+
+  assert.equal((await client()("POST", "/api/signup", { ...BOB, captcha: "human" })).status, 201);
+  // signing in does not need one
+  assert.equal((await client()("POST", "/api/login", BOB)).status, 200);
+});
+
+test("no captcha configured: no key, no third party in the CSP", async (t) => {
+  const { client } = await start(t);
+  const config = await client()("GET", "/api/config");
+  assert.deepEqual(config.body, { captchaSiteKey: null });
+  assert.doesNotMatch(config.headers.get("content-security-policy")!, /cloudflare/);
+});
+
+test("Turnstile verification sends the secret and token, and trusts only success", async (t) => {
+  let answer: unknown = { success: true };
+  const fetched = t.mock.method(globalThis, "fetch", async () => Response.json(answer));
+  const { verify } = turnstile("site", "secret");
+
+  assert.equal(await verify("token"), true);
+  const [url, init] = fetched.mock.calls[0].arguments as unknown as [string, RequestInit];
+  assert.equal(url, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
+  assert.equal(String(init.body), "secret=secret&response=token");
+
+  answer = { success: false, "error-codes": ["invalid-input-response"] };
+  assert.equal(await verify("token"), false);
+});
+
+// a server that verifies addresses, and the codes it sent
+async function startVerifying(t: TestContext, options: Partial<Options> = {}) {
+  const sent: { to: string; lang: string; code: string }[] = [];
+  const app = await start(t, { mailer: async (to, lang, code) => void sent.push({ to, lang, code }), ...options });
+  return { ...app, sent, last: () => sent.at(-1)!.code };
+}
+const wrongCode = (code: string) => (code === "000000" ? "111111" : "000000");
+
+test("an address is confirmed by code before a letter can be sent", async (t) => {
+  const { client, sent, last, sql } = await startVerifying(t);
+  const api = client();
+
+  const signup = await api("POST", "/api/signup", { ...ALICE, lang: "zh" });
+  assert.deepEqual(signup.body, { email: ALICE.email, verified: false });
+  assert.match(last(), /^\d{6}$/);
+  assert.deepEqual([sent[0].to, sent[0].lang], [ALICE.email, "zh"]);
+  assert.notEqual(sql("SELECT code FROM users")[0].code, last(), "stored hashed");
+
+  const early = await api("POST", "/api/letters", LETTER);
+  assert.equal(early.status, 403);
+  assert.equal(early.body.error, "unverified");
+
+  assert.equal((await api("POST", "/api/verify", { code: wrongCode(last()) })).body.error, "wrong_code");
+  assert.equal((await client()("POST", "/api/verify", { code: last() })).status, 401);
+  assert.equal((await api("POST", "/api/verify", { code: last() })).status, 204);
+  assert.deepEqual((await api("GET", "/api/me")).body, { user: { email: ALICE.email, verified: true } });
+  assert.equal((await api("POST", "/api/letters", LETTER)).status, 201);
+});
+
+test("a code dies after five tries or with time, and a new one replaces it", async (t) => {
+  const { client, last, sql } = await startVerifying(t);
+  const api = client();
+  await api("POST", "/api/signup", ALICE);
+  const first = last();
+  for (let i = 0; i < 5; i++) await api("POST", "/api/verify", { code: wrongCode(first) });
+  assert.equal((await api("POST", "/api/verify", { code: first })).status, 400);
+
+  assert.equal((await api("POST", "/api/verify/resend", { lang: "en" })).status, 204);
+  sql("UPDATE users SET code_expires = 1");
+  assert.equal((await api("POST", "/api/verify", { code: last() })).status, 400);
+
+  await api("POST", "/api/verify/resend", { lang: "en" });
+  assert.equal((await api("POST", "/api/verify", { code: last() })).status, 204);
+});
+
+test("codes cannot be requested without end", async (t) => {
+  const { client, sent } = await startVerifying(t);
+  const api = client();
+  await api("POST", "/api/signup", ALICE);
+  for (let i = 0; i < 3; i++) assert.equal((await api("POST", "/api/verify/resend", { lang: "fr" })).status, 204);
+  assert.equal((await api("POST", "/api/verify/resend", { lang: "fr" })).status, 429);
+  assert.equal(sent.length, 4);
+});
+
+test("unconfirmed accounts are dropped after a day, not the others", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { client, last, sql } = await startVerifying(t);
+  const alice = client();
+  await alice("POST", "/api/signup", ALICE);
+  await alice("POST", "/api/verify", { code: last() });
+  for (const name of ["bob", "carol", "legacy"]) {
+    await client()("POST", "/api/signup", { ...BOB, email: `${name}@example.com` });
+  }
+  sql("UPDATE users SET created_at = 1 WHERE email IN ('alice@example.com', 'bob@example.com')");
+  sql("UPDATE users SET created_at = NULL WHERE email = 'legacy@example.com'");
+  t.mock.timers.tick(3_600_000);
+  const left = sql("SELECT email FROM users ORDER BY email").map((row) => row.email);
+  assert.deepEqual(left, ["alice@example.com", "carol@example.com", "legacy@example.com"]);
+});
+
+test("an unconfirmed account does not hold the address, a confirmed one does", async (t) => {
+  const { client, last } = await startVerifying(t);
+  const squatter = client();
+  await squatter("POST", "/api/signup", ALICE);
+
+  const owner = client();
+  assert.equal((await owner("POST", "/api/signup", { ...ALICE, password: "another good password" })).status, 201);
+  assert.equal((await squatter("POST", "/api/verify", { code: last() })).status, 401);
+  assert.equal((await owner("POST", "/api/verify", { code: last() })).status, 204);
+  assert.equal((await client()("POST", "/api/signup", ALICE)).status, 409);
+});
+
+test("a resend held open cannot confirm the next account", async (t) => {
+  const { base, client, sent, sql } = await startVerifying(t);
+  const api = client();
+  const { cookie } = await api("POST", "/api/signup", ALICE);
+  const [{ id }] = sql("SELECT id FROM users");
+
+  const { hostname, port } = new URL(base);
+  const body = JSON.stringify({ lang: "fr" });
+  const status = new Promise<number>((done, fail) => {
+    const held = request(
+      {
+        hostname,
+        port,
+        path: "/api/verify/resend",
+        method: "POST",
+        headers: { Origin: base, Cookie: cookie, "Content-Type": "application/json", "Content-Length": body.length },
+      },
+      (res) => done(res.resume().statusCode!),
+    ).on("error", fail);
+    held.write(body.slice(0, 3), async () => {
+      await new Promise((r) => setTimeout(r, 50));
+      await api("POST", "/api/account/delete", { password: PASSWORD });
+      await client()("POST", "/api/signup", BOB);
+      held.end(body.slice(3));
+    });
+  });
+  assert.equal(await status, 401);
+  assert.equal(sql("SELECT id FROM users")[0].id, id, "the id was reused");
+  assert.deepEqual(sent.map((mail) => mail.to), [ALICE.email, BOB.email]);
+});
+
+test("one mailbox gets a few codes a day, however it is written", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const { client, sent } = await startVerifying(t, { trustCf: true });
+  for (let i = 0; i < 9; i++) {
+    const from = { "CF-Connecting-IP": `203.0.113.${i}` };
+    assert.equal((await client()("POST", "/api/signup", { ...ALICE, email: `alice+${i}@example.com` }, from)).status, 201);
+  }
+  assert.equal(sent.length, 6);
+});
+
+test("accounts made while no mail could be sent must confirm later", async (t) => {
+  const { client, sql } = await start(t);
+  await client()("POST", "/api/signup", ALICE);
+  assert.deepEqual({ ...sql("SELECT verified, created_at FROM users")[0] }, { verified: 0, created_at: null });
+});
+
+test("signup survives a mail failure", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const { client } = await start(t, { mailer: async () => Promise.reject(new Error("down")) });
+  const api = client();
+  assert.equal((await api("POST", "/api/signup", ALICE)).status, 201);
+  assert.equal((await api("POST", "/api/verify/resend", { lang: "fr" })).status, 500);
+});
+
+test("signup records which privacy policy was accepted", async (t) => {
+  const { client, sql } = await start(t);
+  for (const bad of [{ privacy: undefined }, { privacy: "1999-01-01" }, { lang: "de" }, { lang: undefined }]) {
+    assert.equal((await client()("POST", "/api/signup", { ...ALICE, ...bad })).status, 400);
+  }
+  await client()("POST", "/api/signup", ALICE);
+  const [user] = sql("SELECT privacy, privacy_at FROM users");
+  assert.equal(user.privacy, PRIVACY_VERSION);
+  assert.ok(Math.abs(Date.now() - (user.privacy_at as number)) < 60_000);
+});
+
+test("Brevo gets the key, the address and the code", async (t) => {
+  let status = 201;
+  const fetched = t.mock.method(globalThis, "fetch", async () => new Response("{}", { status }));
+  const send = brevo("key", "lettres@example.com");
+
+  await send("alice@example.com", "en", "123456");
+  const [url, init] = fetched.mock.calls[0].arguments as unknown as [string, RequestInit];
+  assert.equal(url, "https://api.brevo.com/v3/smtp/email");
+  assert.equal((init.headers as Record<string, string>)["api-key"], "key");
+  const body = JSON.parse(String(init.body));
+  assert.deepEqual(body.to, [{ email: "alice@example.com" }]);
+  assert.match(body.textContent, /123456/);
+
+  status = 401;
+  await assert.rejects(send("alice@example.com", "fr", "123456"), /Brevo answered 401/);
 });

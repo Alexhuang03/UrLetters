@@ -2,10 +2,12 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { LIMITS } from "../../shared/api.ts";
 import { ApiError, changePassword, deleteAccount, errorMessage } from "../api.ts";
+import { useStrings } from "../i18n/index.ts";
 
 type Form = "change" | "delete";
 
 export function Account({ onExpired, onDeleted }: { onExpired: (e: unknown) => void; onDeleted: () => void }) {
+  const t = useStrings();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [password, setPassword] = useState("");
@@ -20,7 +22,7 @@ export function Account({ onExpired, onDeleted }: { onExpired: (e: unknown) => v
     } catch (e) {
       const code = e instanceof ApiError ? e.code : undefined;
       if (code === "unauthorized") onExpired(e);
-      else setNote({ form, text: code === "invalid_credentials" ? "Mot de passe actuel incorrect." : errorMessage(e) });
+      else setNote({ form, text: code === "invalid_credentials" ? t.account.wrong : errorMessage(e) });
     } finally {
       setBusy(false);
     }
@@ -32,13 +34,13 @@ export function Account({ onExpired, onDeleted }: { onExpired: (e: unknown) => v
       await changePassword({ current, password: next });
       setCurrent("");
       setNext("");
-      setNote({ form: "change", ok: true, text: "Mot de passe modifié. Vos autres appareils sont déconnectés." });
+      setNote({ form: "change", ok: true, text: t.account.changed });
     });
   }
 
   function remove(e: FormEvent) {
     e.preventDefault();
-    if (!confirm("Supprimer définitivement votre compte et toutes vos lettres ? Les liens partagés ne fonctionneront plus.")) return;
+    if (!confirm(t.account.confirm)) return;
     run("delete", async () => {
       await deleteAccount(password);
       onDeleted();
@@ -54,10 +56,10 @@ export function Account({ onExpired, onDeleted }: { onExpired: (e: unknown) => v
 
   return (
     <details className="panel account">
-      <summary>Mon compte</summary>
+      <summary>{t.account.title}</summary>
       <form onSubmit={change}>
-        <h2>Changer le mot de passe</h2>
-        <label htmlFor="pw-current">Mot de passe actuel</label>
+        <h2>{t.account.change}</h2>
+        <label htmlFor="pw-current">{t.account.current}</label>
         <input
           id="pw-current"
           type="password"
@@ -67,7 +69,7 @@ export function Account({ onExpired, onDeleted }: { onExpired: (e: unknown) => v
           value={current}
           onChange={(e) => setCurrent(e.target.value)}
         />
-        <label htmlFor="pw-new">Nouveau mot de passe</label>
+        <label htmlFor="pw-new">{t.account.next}</label>
         <input
           id="pw-new"
           type="password"
@@ -80,17 +82,17 @@ export function Account({ onExpired, onDeleted }: { onExpired: (e: unknown) => v
           onChange={(e) => setNext(e.target.value)}
         />
         <p id="pw-hint" className="hint">
-          Au moins {LIMITS.passwordMin} caractères.
+          {t.auth.passwordHint}
         </p>
         {message("change")}
         <button type="submit" disabled={busy}>
-          Changer le mot de passe
+          {t.account.change}
         </button>
       </form>
       <form onSubmit={remove}>
-        <h2>Supprimer le compte</h2>
-        <p className="hint">Votre compte, vos lettres et leurs liens seront effacés. Cette action est irréversible.</p>
-        <label htmlFor="pw-delete">Votre mot de passe</label>
+        <h2>{t.account.remove}</h2>
+        <p className="hint">{t.account.removeHint}</p>
+        <label htmlFor="pw-delete">{t.account.password}</label>
         <input
           id="pw-delete"
           type="password"
@@ -102,7 +104,7 @@ export function Account({ onExpired, onDeleted }: { onExpired: (e: unknown) => v
         />
         {message("delete")}
         <button type="submit" className="danger" disabled={busy}>
-          Supprimer mon compte
+          {t.account.doRemove}
         </button>
       </form>
     </details>

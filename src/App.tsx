@@ -1,41 +1,47 @@
 import { useEffect, useState } from "react";
+import { LANGS } from "../shared/api.ts";
+import { LANG_NAMES, LOCALES, setLang, useLang, useStrings } from "./i18n/index.ts";
 import { Home } from "./pages/Home.tsx";
 import { LetterView } from "./pages/LetterView.tsx";
 import { MyLetters } from "./pages/MyLetters.tsx";
+import { Privacy } from "./pages/Privacy.tsx";
 import { EMPTY_DRAFT, Write } from "./pages/Write.tsx";
 import { Link, navigate, usePath } from "./router.tsx";
 
 export function App() {
+  const t = useStrings();
+  const lang = useLang();
   const path = usePath().replace(/(.)\/$/, "$1");
   const token = /^\/l\/([^/]+)$/.exec(path)?.[1];
   // kept here so that changing page does not lose it
   const [draft, setDraft] = useState(EMPTY_DRAFT);
 
   const [title, page] = token
-    ? ["Une lettre pour vous", <LetterView key={token} token={token} />]
+    ? [t.common.forYou, <LetterView key={token} token={token} />]
     : path === "/"
       ? [
           "",
           <Home
-            onWrite={(cover) => {
-              setDraft((d) => ({ ...d, cover }));
-              navigate("/ecrire");
-            }}
+            cover={draft.cover}
+            onCover={(cover) => setDraft((d) => ({ ...d, cover }))}
+            onWrite={() => navigate("/ecrire")}
           />,
         ]
       : path === "/ecrire"
-        ? ["Écrire une lettre", <Write draft={draft} setDraft={setDraft} />]
+        ? [t.write.title, <Write draft={draft} setDraft={setDraft} />]
         : path === "/mes-lettres"
-          ? ["Mes lettres", <MyLetters />]
-          : [
-              "Page introuvable",
-              <div className="panel">
-                <h1>Page introuvable</h1>
-                <Link className="button" to="/">
-                  Retour à l'accueil
-                </Link>
-              </div>,
-            ];
+          ? [t.mine.title, <MyLetters />]
+          : path === "/confidentialite"
+            ? [t.nav.privacy, <Privacy />]
+            : [
+                t.common.lost,
+                <div className="panel">
+                  <h1>{t.common.lost}</h1>
+                  <Link className="button" to="/">
+                    {t.common.home}
+                  </Link>
+                </div>,
+              ];
 
   useEffect(() => {
     document.title = title ? `${title} · UrLetters` : "UrLetters";
@@ -47,12 +53,21 @@ export function App() {
         <Link to="/" className="brand">
           UrLetters
         </Link>
-        <nav aria-label="Navigation principale">
-          <Link to="/ecrire">Écrire</Link>
-          <Link to="/mes-lettres">Mes lettres</Link>
+        <nav aria-label={t.nav.label}>
+          <Link to="/mes-lettres">{t.nav.mine}</Link>
+          <div className="langs" role="group" aria-label={t.nav.language}>
+            {LANGS.map((l) => (
+              <button key={l} type="button" lang={LOCALES[l]} aria-pressed={l === lang} aria-label={LANG_NAMES[l]} onClick={() => setLang(l)}>
+                {l === "zh" ? "中文" : l.toUpperCase()}
+              </button>
+            ))}
+          </div>
         </nav>
       </header>
       <main>{page}</main>
+      <footer>
+        <Link to="/confidentialite">{t.nav.privacy}</Link>
+      </footer>
     </>
   );
 }

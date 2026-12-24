@@ -1,6 +1,19 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { PLAIN } from "../shared/api.ts";
+
+const ADDED = [
+  ["letters", "cover", "TEXT NOT NULL DEFAULT ''"],
+  ["letters", "look", `TEXT NOT NULL DEFAULT '${JSON.stringify(PLAIN)}'`],
+  ["users", "verified", "INTEGER NOT NULL DEFAULT 0"],
+  ["users", "code", "TEXT"],
+  ["users", "code_expires", "INTEGER"],
+  ["users", "code_tries", "INTEGER NOT NULL DEFAULT 0"],
+  ["users", "created_at", "INTEGER"],
+  ["users", "privacy", "TEXT"],
+  ["users", "privacy_at", "INTEGER"],
+];
 
 export function openDb(path: string) {
   mkdirSync(dirname(path), { recursive: true });
@@ -26,15 +39,16 @@ export function openDb(path: string) {
       title TEXT NOT NULL,
       body TEXT NOT NULL,
       signature TEXT NOT NULL,
-      cover TEXT NOT NULL DEFAULT '',
       created_at INTEGER NOT NULL
     ) STRICT;
     CREATE INDEX IF NOT EXISTS letters_user ON letters(user_id);
     CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
   `);
-  // databases created before letters had a cover
-  if (!db.prepare("SELECT 1 FROM pragma_table_info('letters') WHERE name = 'cover'").get()) {
-    db.exec("ALTER TABLE letters ADD COLUMN cover TEXT NOT NULL DEFAULT ''");
+  // columns added since the first release, also to databases created before them
+  for (const [table, column, type] of ADDED) {
+    if (!db.prepare("SELECT 1 FROM pragma_table_info(?) WHERE name = ?").get(table, column)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+    }
   }
   return db;
 }

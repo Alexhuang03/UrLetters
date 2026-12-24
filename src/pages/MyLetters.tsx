@@ -5,9 +5,12 @@ import { Account } from "../components/Account.tsx";
 import { AuthDialog } from "../components/AuthDialog.tsx";
 import { formatDate } from "../components/LetterCard.tsx";
 import { LinkField, letterUrl } from "../components/LinkField.tsx";
+import { useLang, useStrings } from "../i18n/index.ts";
 import { Link } from "../router.tsx";
 
 export function MyLetters() {
+  const t = useStrings();
+  const lang = useLang();
   const [letters, setLetters] = useState<OwnLetter[]>();
   const [anonymous, setAnonymous] = useState(false);
   const [askAuth, setAskAuth] = useState(false);
@@ -48,7 +51,7 @@ export function MyLetters() {
   const drop = (token: string) => setLetters((all) => all?.filter((l) => l.token !== token));
 
   async function remove({ token, title }: OwnLetter) {
-    if (!confirm(`Supprimer définitivement « ${title} » ? Le lien partagé ne fonctionnera plus.`)) return;
+    if (!confirm(t.mine.confirm(title))) return;
     setBusy(true);
     setError("");
     try {
@@ -77,13 +80,13 @@ export function MyLetters() {
 
   return (
     <>
-      <h1>Mes lettres</h1>
+      <h1>{t.mine.title}</h1>
       {error && (
         <div role="alert" className="error">
           <p>{error}</p>
           {!letters && (
             <button type="button" onClick={load}>
-              Réessayer
+              {t.common.retry}
             </button>
           )}
         </div>
@@ -92,24 +95,24 @@ export function MyLetters() {
       {anonymous ? (
         <div className="panel">
           <p role="status">
-            {deleted ? "Votre compte et vos lettres ont été supprimés." : "Connectez-vous pour retrouver vos lettres."}
+            {deleted ? t.mine.deleted : t.mine.anonymous}
           </p>
           <button type="button" className="primary" onClick={() => setAskAuth(true)}>
-            Se connecter
+            {t.auth.login}
           </button>
         </div>
       ) : !letters ? (
-        !error && <p role="status">Chargement…</p>
+        !error && <p role="status">{t.mine.loading}</p>
       ) : (
         <>
           <button type="button" className="quiet" disabled={busy} onClick={leave}>
-            Se déconnecter
+            {t.mine.logout}
           </button>
           {letters.length === 0 ? (
             <div className="panel">
-              <p>Vous n'avez pas encore envoyé de lettre.</p>
-              <Link to="/ecrire" className="button primary">
-                Écrire une lettre
+              <p>{t.mine.empty}</p>
+              <Link to="/" className="button primary">
+                {t.home.cards}
               </Link>
             </div>
           ) : (
@@ -119,11 +122,11 @@ export function MyLetters() {
                 return (
                   <li key={letter.token} className="panel">
                     <h2 id={id}>{letter.title}</h2>
-                    <p className="hint">{formatDate(letter.createdAt)}</p>
+                    <p className="hint">{formatDate(letter.createdAt, lang)}</p>
                     <LinkField link={letterUrl(letter.token)} describedBy={id} />
                     <div className="actions">
                       <Link className="button" to={`/l/${letter.token}`} aria-describedby={id}>
-                        Ouvrir
+                        {t.mine.open}
                       </Link>
                       <button
                         type="button"
@@ -132,7 +135,7 @@ export function MyLetters() {
                         aria-describedby={id}
                         onClick={() => remove(letter)}
                       >
-                        Supprimer
+                        {t.mine.remove}
                       </button>
                     </div>
                   </li>
@@ -152,7 +155,7 @@ export function MyLetters() {
 
       {askAuth && (
         <AuthDialog
-          intro="Connectez-vous pour voir vos lettres."
+          intro={t.mine.auth}
           onDone={() => {
             setAskAuth(false);
             load();

@@ -54,7 +54,7 @@ export function createSessions(db: DatabaseSync, dev: boolean) {
   const insert = db.prepare("INSERT INTO sessions (hash, user_id, expires_at) VALUES (?, ?, ?)");
   const remove = db.prepare("DELETE FROM sessions WHERE hash = ?");
   const find = db.prepare(
-    `SELECT users.id, users.email FROM sessions JOIN users ON users.id = sessions.user_id
+    `SELECT users.id, users.email, users.verified FROM sessions JOIN users ON users.id = sessions.user_id
      WHERE sessions.hash = ? AND sessions.expires_at > ?`,
   );
   purge.run(Date.now());
@@ -77,7 +77,7 @@ export function createSessions(db: DatabaseSync, dev: boolean) {
     user(req: IncomingMessage) {
       const token = read(req);
       if (!token) return undefined;
-      return find.get(digest(token), Date.now()) as { id: number; email: string } | undefined;
+      return find.get(digest(token), Date.now()) as { id: number; email: string; verified: number } | undefined;
     },
     end(req: IncomingMessage, res: ServerResponse) {
       const token = read(req);

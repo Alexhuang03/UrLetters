@@ -1,32 +1,35 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { LIMITS } from "../../shared/api.ts";
-import type { LetterDraft } from "../../shared/api.ts";
+import { LIMITS, PLAIN } from "../../shared/api.ts";
+import type { LetterDraft, Look } from "../../shared/api.ts";
 import { ApiError, createLetter, errorMessage } from "../api.ts";
 import { AuthDialog } from "../components/AuthDialog.tsx";
-import { LetterCard } from "../components/LetterCard.tsx";
+import type { AuthStep } from "../components/AuthDialog.tsx";
+import { formatDate, LetterCard } from "../components/LetterCard.tsx";
 import { LinkField, letterUrl } from "../components/LinkField.tsx";
-import { drawings } from "../data/cards.ts";
+import { LookPanel } from "../components/LookPanel.tsx";
+import { StickerHandles } from "../components/Stickers.tsx";
+import { Themes } from "../components/Themes.tsx";
+import { DEFAULT_COVER, drawings } from "../data/cards.ts";
+import { useLang, useStrings } from "../i18n/index.ts";
 import { Link } from "../router.tsx";
 
-export const EMPTY_DRAFT: LetterDraft = { title: "", body: "", signature: "", cover: drawings[0]?.id ?? "" };
-
-const SUBJECT = "Une lettre pour vous";
+export const EMPTY_DRAFT: LetterDraft = { title: "", body: "", signature: "", cover: DEFAULT_COVER, look: PLAIN };
 
 function Share({ token, onAgain }: { token: string; onAgain: () => void }) {
+  const t = useStrings();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
 
   const link = letterUrl(token);
-  const text = `Je vous ai écrit une lettre. Vous pouvez la lire ici :\n${link}`;
-  const mail = `mailto:?subject=${encodeURIComponent(SUBJECT)}&body=${encodeURIComponent(text)}`;
+  const mail = `mailto:?subject=${encodeURIComponent(t.common.forYou)}&body=${encodeURIComponent(t.share.message(link))}`;
 
   return (
     <section className="panel share">
       <h1 ref={heading} tabIndex={-1}>
-        Votre lettre est prête
+        {t.share.title}
       </h1>
-      <p>Envoyez ce lien à vos destinataires. Toute personne qui le reçoit peut lire la lettre.</p>
+      <p>{t.share.text}</p>
       <LinkField link={link} />
       <div className="actions">
         {"share" in navigator && (
@@ -34,33 +37,35 @@ function Share({ token, onAgain }: { token: string; onAgain: () => void }) {
             type="button"
             className="primary"
             // rejects when the share sheet is dismissed: nothing to report
-            onClick={() => navigator.share({ title: SUBJECT, url: link }).catch(() => {})}
+            onClick={() => navigator.share({ title: t.common.forYou, url: link }).catch(() => {})}
           >
-            Partager…
+            {t.share.native}
           </button>
         )}
         <a className="button" href={mail}>
-          Envoyer par e-mail
+          {t.share.mail}
         </a>
         <Link className="button" to={`/l/${token}`}>
-          Voir la lettre
+          {t.share.view}
         </Link>
       </div>
       <button type="button" className="quiet" onClick={onAgain}>
-        Écrire une autre lettre
+        {t.share.again}
       </button>
     </section>
   );
 }
 
 export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draft: LetterDraft) => void }) {
+  const t = useStrings();
+  const lang = useLang();
   const [token, setToken] = useState<string>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [askAuth, setAskAuth] = useState(false);
+  const [askAuth, setAskAuth] = useState<AuthStep>();
   const sending = useRef(false);
 
-  // the server says whether we are logged in: on 401, ask, then send again
+  // the server says whether we are logged in and confirmed: if not, ask, then send again
   async function send() {
     if (sending.current) return;
     sending.current = true;
@@ -71,7 +76,8 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
       setToken(token);
       setDraft(EMPTY_DRAFT);
     } catch (e) {
-      if (e instanceof ApiError && e.code === "unauthorized") setAskAuth(true);
+      if (e instanceof ApiError && e.code === "unauthorized") setAskAuth("login");
+      else if (e instanceof ApiError && e.code === "unverified") setAskAuth("code");
       else setError(errorMessage(e));
     } finally {
       sending.current = false;
@@ -82,7 +88,7 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
   function submit(e: FormEvent) {
     e.preventDefault();
     if (draft.title.trim() && draft.body.trim()) send();
-    else setError("Ouvrez la carte et écrivez un titre et un texte avant d'envoyer.");
+    else setError(t.write.incomplete);
   }
 
   const field = (name: "title" | "body" | "signature") => ({
@@ -92,50 +98,61 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
     onChange: (e: { target: { value: string } }) => setDraft({ ...draft, [name]: e.target.value }),
   });
 
+  const setLook = (look: Look) => setDraft({ ...draft, look });
+
+  const covers = drawings(lang);
+  const theme = covers.find((d) => d.id === draft.cover)?.theme;
+
   if (token) return <Share token={token} onAgain={() => setToken(undefined)} />;
 
   return (
     <>
-      <h1>Écrire une lettre</h1>
+      <h1>{t.write.title}</h1>
       {/* no native validation: it cannot point at a field inside a closed card */}
       <form className="writer" onSubmit={submit} noValidate>
         <fieldset disabled={busy}>
-          {drawings.length > 0 && (
+          {DEFAULT_COVER && (
             <fieldset className="covers">
-              <legend>Choisissez la couverture</legend>
-              {drawings.map((d) => (
-                <label key={d.id}>
-                  <input
-                    type="radio"
-                    name="cover"
-                    className="sr-only"
-                    checked={draft.cover === d.id}
-                    onChange={() => setDraft({ ...draft, cover: d.id })}
-                  />
-                  <img src={d.src} alt="" />
-                  <span>{d.title}</span>
-                </label>
-              ))}
+              <legend>{t.write.cover}</legend>
+              <Themes cards={covers} value={theme} onPick={(cover) => setDraft({ ...draft, cover })} />
+              {covers
+                .filter((d) => d.theme === theme)
+                .map((d) => (
+                  <label key={d.id}>
+                    <input
+                      type="radio"
+                      name="cover"
+                      className="sr-only"
+                      checked={draft.cover === d.id}
+                      onChange={() => setDraft({ ...draft, cover: d.id })}
+                    />
+                    <img src={d.src} alt="" />
+                    <span>{d.title}</span>
+                  </label>
+                ))}
             </fieldset>
           )}
-          <p className="hint">Ouvrez la carte, puis écrivez directement sur la page.</p>
-          <LetterCard cover={draft.cover} title={draft.title} body={draft.body}>
+          <p className="hint">{t.write.hint}</p>
+          <LetterCard cover={draft.cover} look={draft.look} title={draft.title} body={draft.body}>
+            <StickerHandles items={draft.look.stickers} onItems={(stickers) => setLook({ ...draft.look, stickers })} />
+            <p className="sheet-date">{formatDate(Date.now(), lang)}</p>
             <label className="sr-only" htmlFor="title">
-              Titre
+              {t.write.greeting}
             </label>
-            <input {...field("title")} className="ink sheet-title" placeholder="Chère…" />
+            <input {...field("title")} className="ink sheet-title" placeholder={t.write.greetingHint} />
             <label className="sr-only" htmlFor="body">
-              Votre lettre
+              {t.write.body}
             </label>
-            <textarea {...field("body")} className="ink sheet-body" placeholder="Votre lettre" aria-describedby="count" />
+            <textarea {...field("body")} className="ink sheet-body" placeholder={t.write.body} aria-describedby="count" />
             <label className="sr-only" htmlFor="signature">
-              Signature (facultatif)
+              {t.write.signature}
             </label>
-            <input {...field("signature")} className="ink sheet-sign" placeholder="Votre signature" />
+            <input {...field("signature")} className="ink sheet-sign" placeholder={t.write.signatureHint} />
             <p id="count" className="hint">
-              {draft.body.length} / {LIMITS.body} caractères
+              {t.write.count(draft.body.length)}
             </p>
           </LetterCard>
+          <LookPanel look={draft.look} theme={theme ?? "everyday"} onLook={setLook} />
         </fieldset>
         {error && (
           <p role="alert" className="error">
@@ -143,18 +160,20 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
           </p>
         )}
         <button type="submit" className="primary" disabled={busy}>
-          {busy ? "Envoi…" : "Envoyer"}
+          {busy ? t.write.sending : t.write.send}
         </button>
       </form>
 
       {askAuth && (
         <AuthDialog
-          intro="Connectez-vous ou créez un compte pour envoyer votre lettre. Votre texte est conservé."
+          intro={t.write.auth}
+          start={askAuth}
+          mustVerify
           onDone={() => {
-            setAskAuth(false);
+            setAskAuth(undefined);
             send();
           }}
-          onClose={() => setAskAuth(false)}
+          onClose={() => setAskAuth(undefined)}
         />
       )}
     </>
