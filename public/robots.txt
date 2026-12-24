@@ -1,0 +1,3 @@
+User-agent: *
+# /l/ stays crawlable on purpose: crawlers must fetch it to see "X-Robots-Tag: noindex"
+Disallow: /api/

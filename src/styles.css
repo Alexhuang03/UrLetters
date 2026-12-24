@@ -1,0 +1,368 @@
+/* ── tokens ── CardSwap.css reads --surface, --ink and --font-ui */
+:root {
+  --ground: #f3ede3;
+  --ink: #221d18;
+  --surface: #fffdf8;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-letter: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  --muted: #5c5349;
+  --line: color-mix(in srgb, var(--ink) 18%, transparent);
+  --accent: #8c3b2e;
+  --danger: #9b1c1c;
+  --focus: #1f5fbf;
+  --paper: #fcf7ea;
+  color-scheme: light;
+}
+
+/* ── base ── */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 16px/1.55 var(--font-ui);
+}
+
+header,
+main {
+  width: min(100%, 960px);
+  margin: 0 auto;
+  padding-inline: 16px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-block: 12px;
+}
+
+nav { display: flex; gap: 4px; }
+
+nav a,
+.brand {
+  display: inline-block;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand { padding-inline: 0; font: 600 22px/1.3 var(--font-letter); }
+
+nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+
+main { padding-block: 8px 48px; }
+
+h1 { font: 600 clamp(26px, 6vw, 38px)/1.2 var(--font-letter); text-wrap: balance; overflow-wrap: anywhere; }
+
+h2 { font: 600 20px/1.3 var(--font-letter); overflow-wrap: anywhere; }
+
+a { color: var(--accent); }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* headings focused by script only, to announce them */
+h1[tabindex="-1"]:focus { outline: none; }
+
+/* ── controls ── */
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary,
+[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+
+.danger { color: var(--danger); }
+
+.quiet { background: transparent; }
+
+button:disabled { opacity: 0.6; cursor: default; }
+
+label { display: block; margin: 14px 0 4px; font-weight: 600; }
+
+input,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #8a8075;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+textarea { resize: vertical; }
+
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.hint { margin: 4px 0; color: var(--muted); font-size: 14px; }
+
+.error { color: var(--danger); font-weight: 600; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+
+.panel {
+  max-width: 560px;
+  margin: 24px auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.panel h1,
+.panel h2 { margin-top: 0; }
+
+.panel .actions { justify-content: center; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── home ── */
+.intro { max-width: 620px; margin: 0 auto 24px; text-align: center; }
+
+.shelves {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 32px 16px;
+}
+
+.shelves h2 { text-align: center; }
+
+/* a long title must not widen the block */
+.csw-controls button { max-width: min(100%, 320px); }
+
+/* ── dialogs ── */
+dialog {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--ground);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+dialog::backdrop { background: rgb(30 22 15 / 0.6); }
+
+.modal-close { display: flex; margin-left: auto; }
+
+.viewer { width: min(940px, calc(100vw - 24px)); }
+
+.viewer figure { margin: 12px 0 0; text-align: center; }
+
+.picture { max-width: 100%; max-height: 70dvh; height: auto; border-radius: 12px; }
+
+.missing { padding: 48px 16px; border: 1px dashed var(--line); border-radius: 12px; }
+
+.switch { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.auth button[type="submit"] { width: 100%; margin-top: 16px; }
+
+/* ── write ── */
+.writer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.writer form > button { margin-top: 16px; min-width: 160px; }
+
+.preview {
+  max-height: 560px;
+  min-height: 360px;
+  overflow-y: auto;
+  padding: 28px 24px;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgb(60 40 20 / 0.16);
+}
+
+/* ── share and list ── */
+.link-field { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block: 12px; }
+
+.link-field input { flex: 1 1 220px; min-width: 0; }
+
+.link-field p { flex-basis: 100%; min-height: 1.5em; margin: 0; }
+
+.letters { margin: 0; padding: 0; list-style: none; }
+
+/* ── paper and letter ── */
+.paper {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle at 20% 8%, rgb(255 255 255 / 0.7), transparent 55%),
+    repeating-linear-gradient(0deg, rgb(120 90 40 / 0.035) 0 1px, transparent 1px 3px);
+  font-family: var(--font-letter);
+  overflow-wrap: anywhere;
+}
+
+.sheet-date { margin: 0 0 8px; color: var(--muted); font-size: 14px; text-align: right; }
+
+.sheet-title { margin: 0 0 16px; font-size: 22px; }
+
+.sheet-body { margin: 0; font-size: 17px; line-height: 1.7; white-space: pre-wrap; }
+
+.sheet-sign { margin: 24px 0 0; font-style: italic; text-align: right; }
+
+/* ── 3D card ──
+   narrow: the cover swings open and fades away.
+   wide (container query): it stays, and the open spread is centred. */
+.card3d {
+  container-type: inline-size;
+  width: 100%;
+  padding-block: 20px 8px;
+  overflow-x: clip;
+  text-align: center;
+}
+
+.card3d-scene { position: relative; perspective: 1600px; }
+
+/* contact shadow */
+.card3d-scene::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: -16px;
+  left: 50%;
+  width: min(440px, 100%);
+  height: 34px;
+  translate: -50%;
+  background: radial-gradient(closest-side, rgb(50 32 15 / 0.45), transparent);
+  transition: width 900ms;
+}
+
+.card3d-tilt {
+  position: relative;
+  width: min(400px, 100% - 12px);
+  height: clamp(420px, 68dvh, 560px);
+  margin: 0 auto;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 200ms ease-out, translate 900ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.card3d-inside,
+.card3d-cover,
+.card3d-front,
+.card3d-back { position: absolute; inset: 0; }
+
+.card3d-inside {
+  overflow-y: auto;
+  padding: 28px 24px;
+  border-radius: 3px 10px 10px 3px;
+  box-shadow: inset 20px 0 24px -20px rgb(60 40 20 / 0.4), 0 1px 3px rgb(0 0 0 / 0.2);
+  text-align: left;
+  /* else its text and scrollbar bleed around the closed cover; on closing, wait for the cover */
+  visibility: hidden;
+  transition: visibility 0s 900ms;
+}
+
+.card3d[data-open] .card3d-inside { visibility: visible; transition: none; }
+
+.card3d-inside:focus-visible { outline-offset: -5px; }
+
+.card3d-cover {
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: translateZ(1px);
+  transition: transform 900ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  pointer-events: none;
+}
+
+.card3d[data-open] .card3d-cover { transform: translateZ(1px) rotateY(-166deg); }
+
+.card3d-front,
+.card3d-back {
+  border-radius: 3px 10px 10px 3px;
+  backface-visibility: hidden;
+  transition: opacity 250ms;
+}
+
+.card3d-front {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  padding: 32px 24px;
+  border: 0;
+  background-color: var(--accent);
+  background-image:
+    linear-gradient(90deg, rgb(0 0 0 / 0.28), transparent 7%),
+    radial-gradient(circle at 30% 15%, rgb(255 255 255 / 0.16), transparent 60%);
+  box-shadow: inset 0 0 0 10px var(--accent), inset 0 0 0 11px rgb(255 236 200 / 0.55), 0 2px 8px rgb(0 0 0 / 0.25);
+  color: #fff7e8;
+  font-family: var(--font-letter);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+
+/* the ring must show on the dark cover */
+.card3d-front:focus-visible { outline-offset: 4px; }
+
+.card3d-kicker { font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; }
+
+.card3d-name { font-size: clamp(22px, 7cqi, 30px); line-height: 1.25; }
+
+.card3d-seal {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f2d08a, #c08a35 70%);
+  box-shadow: 0 3px 6px rgb(0 0 0 / 0.35), inset 0 0 0 6px rgb(120 70 10 / 0.25);
+  color: #4a2a08;
+  font-size: 30px;
+}
+
+.card3d-hint { font-family: var(--font-ui); font-size: 14px; }
+
+.card3d-back { transform: rotateY(180deg); box-shadow: inset -20px 0 24px -20px rgb(60 40 20 / 0.4); }
+
+.card3d[data-open] :is(.card3d-front, .card3d-back) { opacity: 0; pointer-events: none; transition-delay: 450ms; }
+
+.card3d-fold { margin-top: 28px; visibility: hidden; }
+
+.card3d[data-open] .card3d-fold { visibility: visible; }
+
+@container (min-width: 830px) {
+  .card3d[data-open] .card3d-tilt { translate: 50%; }
+  .card3d[data-open] .card3d-scene::after { width: 820px; }
+  .card3d[data-open] :is(.card3d-front, .card3d-back) { opacity: 1; }
+}
+
+.after { text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card3d-tilt { transform: none; }
+  .card3d *,
+  .card3d-scene::after { transition: none !important; }
+}
