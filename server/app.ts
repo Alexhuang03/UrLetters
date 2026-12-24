@@ -19,7 +19,7 @@ const CSP =
   "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
-const LETTER_COLUMNS = "title, body, signature, created_at AS createdAt";
+const LETTER_COLUMNS = "title, body, signature, cover, created_at AS createdAt";
 
 function field(input: unknown, key: string) {
   const value = (input as Record<string, unknown> | null)?.[key];
@@ -27,34 +27,36 @@ function field(input: unknown, key: string) {
   return value;
 }
 
+// a password being set or used to sign in
+function secret(input: unknown) {
+  const value = field(input, "password");
+  if (value.length < LIMITS.passwordMin || value.length > LIMITS.passwordMax) throw new Fail("invalid_input");
+  return value;
+}
+
 function credentials(input: unknown): Credentials {
   const email = field(input, "email").trim().toLowerCase();
-  const password = field(input, "password");
-  if (
-    email.length > LIMITS.email ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    password.length < LIMITS.passwordMin ||
-    password.length > LIMITS.passwordMax
-  ) {
-    throw new Fail("invalid_input");
-  }
-  return { email, password };
+  if (email.length > LIMITS.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Fail("invalid_input");
+  return { email, password: secret(input) };
 }
 
 function draft(input: unknown): LetterDraft {
   const title = field(input, "title").trim();
   const body = field(input, "body");
   const signature = field(input, "signature").trim();
+  const cover = field(input, "cover");
   if (
     !title ||
     title.length > LIMITS.title ||
     !body.trim() ||
     body.length > LIMITS.body ||
-    signature.length > LIMITS.signature
+    signature.length > LIMITS.signature ||
+    cover.length > LIMITS.cover ||
+    !/^[\w-]*$/.test(cover)
   ) {
     throw new Fail("invalid_input");
   }
-  return { title, body, signature };
+  return { title, body, signature, cover };
 }
 
 // CSRF: browsers always send Origin on POST and DELETE
@@ -76,6 +78,15 @@ export function createApp({ dbPath, distDir, dev = false, trustCf = false }: Opt
     const user = sessions.user(req);
     if (!user) throw new Fail("unauthorized");
     return user;
+  }
+
+  // returns the stored hash once the password is confirmed. limited per account: a stolen session must not guess it
+  async function confirm(userId: number, password: string) {
+    limit(`account ${userId}`, 10, 15 * MINUTE);
+    const row = db.prepare("SELECT pass FROM users WHERE id = ?").get(userId);
+    const hash = (row?.pass as Uint8Array) ?? DUMMY_HASH;
+    if (!(await checkPassword(password, hash))) throw new Fail("invalid_credentials");
+    return hash;
   }
 
   async function api(req: IncomingMessage, res: ServerResponse, path: string) {
@@ -103,11 +114,38 @@ export function createApp({ dbPath, distDir, dev = false, trustCf = false }: Opt
         const row = db.prepare("SELECT id, pass FROM users WHERE email = ?").get(email);
         const valid = await checkPassword(password, (row?.pass as Uint8Array) ?? DUMMY_HASH);
         if (!row || !valid) throw new Fail("invalid_credentials");
+        // password changed or account deleted while hashing: no session
+        if (!db.prepare("SELECT 1 FROM users WHERE id = ? AND pass = ?").get(row.id, row.pass)) {
+          throw new Fail("invalid_credentials");
+        }
         sessions.start(res, row.id as number);
         return send(res, 200, { email });
       }
       case "POST /api/logout": {
         await readJson(req);
+        sessions.end(req, res);
+        return send(res, 204);
+      }
+      case "POST /api/account/password": {
+        const user = requireUser(req);
+        const input = await readJson(req);
+        const next = secret(input);
+        const old = await confirm(user.id, field(input, "current"));
+        const hash = await hashPassword(next);
+        // compare and swap: never overwrite a concurrent change
+        const { changes } = db.prepare("UPDATE users SET pass = ? WHERE id = ? AND pass = ?").run(hash, user.id, old);
+        if (!changes) throw new Fail("invalid_credentials");
+        // signs out every other device
+        db.prepare("DELETE FROM sessions WHERE user_id = ?").run(user.id);
+        sessions.start(res, user.id);
+        return send(res, 204);
+      }
+      case "POST /api/account/delete": {
+        const user = requireUser(req);
+        const old = await confirm(user.id, field(await readJson(req), "password"));
+        // letters and sessions go with the row (ON DELETE CASCADE)
+        const { changes } = db.prepare("DELETE FROM users WHERE id = ? AND pass = ?").run(user.id, old);
+        if (!changes) throw new Fail("invalid_credentials");
         sessions.end(req, res);
         return send(res, 204);
       }
@@ -118,13 +156,13 @@ export function createApp({ dbPath, distDir, dev = false, trustCf = false }: Opt
       case "POST /api/letters": {
         const user = requireUser(req);
         limit(`letter ${ip}`, 30, HOUR);
-        const { title, body, signature } = draft(await readJson(req));
+        const { title, body, signature, cover } = draft(await readJson(req));
         const count = db.prepare("SELECT COUNT(*) AS n FROM letters WHERE user_id = ?").get(user.id);
         if ((count!.n as number) >= LIMITS.lettersPerUser) throw new Fail("quota");
         const token = randomBytes(16).toString("base64url");
         db.prepare(
-          "INSERT INTO letters (token, user_id, title, body, signature, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        ).run(token, user.id, title, body, signature, Date.now());
+          "INSERT INTO letters (token, user_id, title, body, signature, cover, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ).run(token, user.id, title, body, signature, cover, Date.now());
         return send(res, 201, { token });
       }
       case "GET /api/letters": {

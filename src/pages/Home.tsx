@@ -12,7 +12,7 @@ function Picture({ src, alt }: { src: string; alt: string }) {
   return <img className="picture" src={src} alt={alt} onError={() => setBroken(true)} />;
 }
 
-export function Home() {
+export function Home({ onWrite }: { onWrite: (cover: string) => void }) {
   const [opened, setOpened] = useState<CardItem>();
 
   return (
@@ -39,11 +39,14 @@ export function Home() {
       {opened && (
         <Modal label={opened.title} className="viewer" onClose={() => setOpened(undefined)}>
           {opened.kind === "letter" ? (
-            <LetterCard title={opened.title} body={opened.body} signature={opened.signature} />
+            <LetterCard cover={opened.cover} title={opened.title} body={opened.body} signature={opened.signature} />
           ) : (
             <figure>
               <Picture src={opened.src} alt={opened.alt ?? opened.title} />
               <figcaption>{opened.title}</figcaption>
+              <button type="button" className="primary" onClick={() => onWrite(opened.id)}>
+                Écrire une lettre avec ce dessin
+              </button>
             </figure>
           )}
         </Modal>

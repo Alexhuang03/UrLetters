@@ -3,7 +3,7 @@ import { Home } from "./pages/Home.tsx";
 import { LetterView } from "./pages/LetterView.tsx";
 import { MyLetters } from "./pages/MyLetters.tsx";
 import { EMPTY_DRAFT, Write } from "./pages/Write.tsx";
-import { Link, usePath } from "./router.tsx";
+import { Link, navigate, usePath } from "./router.tsx";
 
 export function App() {
   const path = usePath().replace(/(.)\/$/, "$1");
@@ -14,7 +14,15 @@ export function App() {
   const [title, page] = token
     ? ["Une lettre pour vous", <LetterView key={token} token={token} />]
     : path === "/"
-      ? ["", <Home />]
+      ? [
+          "",
+          <Home
+            onWrite={(cover) => {
+              setDraft((d) => ({ ...d, cover }));
+              navigate("/ecrire");
+            }}
+          />,
+        ]
       : path === "/ecrire"
         ? ["Écrire une lettre", <Write draft={draft} setDraft={setDraft} />]
         : path === "/mes-lettres"

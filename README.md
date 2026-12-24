@@ -2,9 +2,12 @@
 
 Un site pour exposer des dessins et des photos, écrire des lettres et les partager par un lien secret.
 
+- Pour écrire, on choisit un dessin comme couverture, on ouvre la carte et on écrit directement sur la page.
+
 - Visiter le site et lire une lettre reçue ne demande aucun compte.
 - Le compte (e-mail et mot de passe) n'est demandé qu'au moment d'envoyer une lettre.
 - Toute personne qui possède le lien peut lire la lettre. L'auteur peut la supprimer depuis « Mes lettres ».
+- Dans « Mes lettres », « Mon compte » permet de changer le mot de passe (les autres appareils sont déconnectés) et de supprimer le compte avec toutes ses lettres.
 
 ## Organisation
 
@@ -22,7 +25,7 @@ data/                 base SQLite, créée au démarrage, jamais versionnée
 
 ## Ajouter vos dessins et vos lettres
 
-Déposez l'image dans `public/art/` (format portrait, environ 4:5), puis ajoutez une entrée dans `src/data/cards.ts`. Une image absente ou cassée affiche « Image indisponible ». Relancez `npm run build` après chaque ajout.
+Déposez l'image dans `public/art/` (format portrait, environ 4:5), puis ajoutez une entrée dans `src/data/cards.ts`. Chaque dessin de `drawings` devient aussi une couverture de carte ; les lettres envoyées gardent son identifiant, ne le renommez pas. Une image absente ou cassée affiche « Image indisponible ». Relancez `npm run build` après chaque ajout.
 
 Tout ce qui est dans `public/` et `src/data/` est **public**. Une lettre privée s'écrit depuis la page « Écrire », pas dans ce fichier.
 
@@ -115,7 +118,8 @@ Sans tunnel : n'autoriser que les adresses de Cloudflare sur le pare-feu, utilis
 ## Limites connues
 
 - Aucune vérification d'adresse e-mail : n'importe qui peut inscrire l'adresse d'un autre.
-- Aucune réinitialisation de mot de passe, ni suppression de compte (à prévoir pour le RGPD).
+- Aucune réinitialisation d'un mot de passe oublié.
+- Un compte supprimé reste présent dans vos sauvegardes de la base tant qu'elles existent.
 - L'inscription révèle si une adresse possède déjà un compte.
 - La limite de connexion porte sur l'adresse IP, pas sur le compte.
 - Lettres et e-mails ne sont pas chiffrés dans la base.

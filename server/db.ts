@@ -8,6 +8,7 @@ export function openDb(path: string) {
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
+    PRAGMA secure_delete = ON;
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY,
       email TEXT NOT NULL UNIQUE,
@@ -25,10 +26,15 @@ export function openDb(path: string) {
       title TEXT NOT NULL,
       body TEXT NOT NULL,
       signature TEXT NOT NULL,
+      cover TEXT NOT NULL DEFAULT '',
       created_at INTEGER NOT NULL
     ) STRICT;
     CREATE INDEX IF NOT EXISTS letters_user ON letters(user_id);
     CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
   `);
+  // databases created before letters had a cover
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('letters') WHERE name = 'cover'").get()) {
+    db.exec("ALTER TABLE letters ADD COLUMN cover TEXT NOT NULL DEFAULT ''");
+  }
   return db;
 }

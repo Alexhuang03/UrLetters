@@ -1,5 +1,5 @@
 import { LIMITS } from "../shared/api.ts";
-import type { Credentials, ErrorCode, Letter, LetterDraft, OwnLetter, User } from "../shared/api.ts";
+import type { Credentials, ErrorCode, Letter, LetterDraft, OwnLetter, PasswordChange, User } from "../shared/api.ts";
 
 type Failure = ErrorCode | "network";
 
@@ -54,6 +54,8 @@ async function call<T>(method: "GET" | "POST" | "DELETE", path: string, body?: o
 export const signup = (c: Credentials) => call<User>("POST", "/signup", c);
 export const login = (c: Credentials) => call<User>("POST", "/login", c);
 export const logout = () => call<void>("POST", "/logout", {});
+export const changePassword = (c: PasswordChange) => call<void>("POST", "/account/password", c);
+export const deleteAccount = (password: string) => call<void>("POST", "/account/delete", { password });
 export const createLetter = (d: LetterDraft) => call<{ token: string }>("POST", "/letters", d);
 export const listLetters = () => call<OwnLetter[]>("GET", "/letters");
 export const getLetter = (token: string) => call<Letter>("GET", `/letters/${token}`);

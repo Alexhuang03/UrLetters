@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { OwnLetter } from "../../shared/api.ts";
 import { ApiError, deleteLetter, errorMessage, listLetters, logout } from "../api.ts";
+import { Account } from "../components/Account.tsx";
 import { AuthDialog } from "../components/AuthDialog.tsx";
 import { formatDate } from "../components/LetterCard.tsx";
 import { LinkField, letterUrl } from "../components/LinkField.tsx";
@@ -12,6 +13,7 @@ export function MyLetters() {
   const [askAuth, setAskAuth] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [deleted, setDeleted] = useState(false);
 
   const signedOut = () => {
     setLetters(undefined);
@@ -31,6 +33,7 @@ export function MyLetters() {
   const load = useCallback(async () => {
     setError("");
     setAnonymous(false);
+    setDeleted(false);
     try {
       setLetters(await listLetters());
     } catch (e) {
@@ -88,7 +91,9 @@ export function MyLetters() {
 
       {anonymous ? (
         <div className="panel">
-          <p>Connectez-vous pour retrouver vos lettres.</p>
+          <p role="status">
+            {deleted ? "Votre compte et vos lettres ont été supprimés." : "Connectez-vous pour retrouver vos lettres."}
+          </p>
           <button type="button" className="primary" onClick={() => setAskAuth(true)}>
             Se connecter
           </button>
@@ -135,6 +140,13 @@ export function MyLetters() {
               })}
             </ul>
           )}
+          <Account
+            onExpired={fail}
+            onDeleted={() => {
+              signedOut();
+              setDeleted(true);
+            }}
+          />
         </>
       )}
 

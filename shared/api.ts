@@ -4,6 +4,8 @@
 // POST   /api/login           Credentials  -> 200 User + session cookie
 // POST   /api/logout          {}           -> 204
 // GET    /api/me                           -> 200 { user: User | null }
+// POST   /api/account/password PasswordChange -> 204, new cookie (session; other sessions end)
+// POST   /api/account/delete   { password }   -> 204 (session; letters and links go too)
 // POST   /api/letters         LetterDraft  -> 201 { token }      (session)
 // GET    /api/letters                      -> 200 OwnLetter[]    (session, newest first)
 // GET    /api/letters/:token               -> 200 Letter         (public)
@@ -18,12 +20,14 @@ export const LIMITS = {
   title: 80, // required
   body: 5000, // required
   signature: 60, // may be empty
+  cover: 40, // id of a drawing in src/data/cards.ts, may be empty
   lettersPerUser: 200,
 } as const;
 
 export type Credentials = { email: string; password: string };
 export type User = { email: string };
-export type LetterDraft = { title: string; body: string; signature: string };
+export type PasswordChange = { current: string; password: string };
+export type LetterDraft = { title: string; body: string; signature: string; cover: string };
 export type Letter = LetterDraft & { createdAt: number };
 export type OwnLetter = Letter & { token: string };
 

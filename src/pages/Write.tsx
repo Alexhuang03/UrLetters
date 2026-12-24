@@ -4,11 +4,12 @@ import { LIMITS } from "../../shared/api.ts";
 import type { LetterDraft } from "../../shared/api.ts";
 import { ApiError, createLetter, errorMessage } from "../api.ts";
 import { AuthDialog } from "../components/AuthDialog.tsx";
-import { LetterSheet } from "../components/LetterCard.tsx";
+import { LetterCard } from "../components/LetterCard.tsx";
 import { LinkField, letterUrl } from "../components/LinkField.tsx";
+import { drawings } from "../data/cards.ts";
 import { Link } from "../router.tsx";
 
-export const EMPTY_DRAFT: LetterDraft = { title: "", body: "", signature: "" };
+export const EMPTY_DRAFT: LetterDraft = { title: "", body: "", signature: "", cover: drawings[0]?.id ?? "" };
 
 const SUBJECT = "Une lettre pour vous";
 
@@ -81,10 +82,10 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
   function submit(e: FormEvent) {
     e.preventDefault();
     if (draft.title.trim() && draft.body.trim()) send();
-    else setError("Ajoutez un titre et un texte avant d'envoyer.");
+    else setError("Ouvrez la carte et écrivez un titre et un texte avant d'envoyer.");
   }
 
-  const field = (name: keyof LetterDraft) => ({
+  const field = (name: "title" | "body" | "signature") => ({
     id: name,
     maxLength: LIMITS[name],
     value: draft[name],
@@ -96,40 +97,55 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
   return (
     <>
       <h1>Écrire une lettre</h1>
-      <div className="writer">
-        <form onSubmit={submit}>
-          <fieldset disabled={busy}>
-            <label htmlFor="title">Titre</label>
-            <input {...field("title")} required />
-            <label htmlFor="body">Votre lettre</label>
-            <textarea {...field("body")} required rows={12} aria-describedby="count" />
+      {/* no native validation: it cannot point at a field inside a closed card */}
+      <form className="writer" onSubmit={submit} noValidate>
+        <fieldset disabled={busy}>
+          {drawings.length > 0 && (
+            <fieldset className="covers">
+              <legend>Choisissez la couverture</legend>
+              {drawings.map((d) => (
+                <label key={d.id}>
+                  <input
+                    type="radio"
+                    name="cover"
+                    className="sr-only"
+                    checked={draft.cover === d.id}
+                    onChange={() => setDraft({ ...draft, cover: d.id })}
+                  />
+                  <img src={d.src} alt="" />
+                  <span>{d.title}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <p className="hint">Ouvrez la carte, puis écrivez directement sur la page.</p>
+          <LetterCard cover={draft.cover} title={draft.title} body={draft.body}>
+            <label className="sr-only" htmlFor="title">
+              Titre
+            </label>
+            <input {...field("title")} className="ink sheet-title" placeholder="Chère…" />
+            <label className="sr-only" htmlFor="body">
+              Votre lettre
+            </label>
+            <textarea {...field("body")} className="ink sheet-body" placeholder="Votre lettre" aria-describedby="count" />
+            <label className="sr-only" htmlFor="signature">
+              Signature (facultatif)
+            </label>
+            <input {...field("signature")} className="ink sheet-sign" placeholder="Votre signature" />
             <p id="count" className="hint">
               {draft.body.length} / {LIMITS.body} caractères
             </p>
-            <label htmlFor="signature">Signature (facultatif)</label>
-            <input {...field("signature")} />
-          </fieldset>
-          {error && (
-            <p role="alert" className="error">
-              {error}
-            </p>
-          )}
-          <button type="submit" className="primary" disabled={busy}>
-            {busy ? "Envoi…" : "Envoyer"}
-          </button>
-        </form>
-
-        <section aria-label="Aperçu">
-          <p className="hint">Aperçu</p>
-          <div className="preview paper" tabIndex={0}>
-            <LetterSheet
-              title={draft.title || "Titre de votre lettre"}
-              body={draft.body || "Votre texte apparaîtra ici."}
-              signature={draft.signature}
-            />
-          </div>
-        </section>
-      </div>
+          </LetterCard>
+        </fieldset>
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+        <button type="submit" className="primary" disabled={busy}>
+          {busy ? "Envoi…" : "Envoyer"}
+        </button>
+      </form>
 
       {askAuth && (
         <AuthDialog

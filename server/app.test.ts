@@ -11,7 +11,7 @@ import { createApp, type Options } from "./app.ts";
 const PASSWORD = "correct horse battery";
 const ALICE = { email: "alice@example.com", password: PASSWORD };
 const BOB = { email: "bob@example.com", password: PASSWORD };
-const LETTER = { title: "Hello", body: "Dear you,\n\nSee you soon.", signature: "A." };
+const LETTER = { title: "Hello", body: "Dear you,\n\nSee you soon.", signature: "A.", cover: "collines" };
 
 async function start(t: TestContext, options: Partial<Options> = {}) {
   const dir = mkdtempSync(join(tmpdir(), "urletters-"));
@@ -159,7 +159,7 @@ test("letter create, list, read, delete", async (t) => {
     list.body.map((l: { token: string }) => l.token),
     [second.body.token, first.body.token],
   );
-  assert.deepEqual(Object.keys(list.body[0]).sort(), ["body", "createdAt", "signature", "title", "token"]);
+  assert.deepEqual(Object.keys(list.body[0]).sort(), ["body", "cover", "createdAt", "signature", "title", "token"]);
 
   const read = await client()("GET", `/api/letters/${first.body.token}`);
   assert.equal(read.status, 200);
@@ -256,7 +256,7 @@ test("the longest allowed letter fits under the body cap", async (t) => {
   const api = client();
   await api("POST", "/api/signup", ALICE);
   // control characters are the worst case once JSON-escaped
-  const worst = { title: "é".repeat(80), body: `a${"\u0001".repeat(4999)}`, signature: "é".repeat(60) };
+  const worst = { title: "é".repeat(80), body: `a${"\u0001".repeat(4999)}`, signature: "é".repeat(60), cover: "x".repeat(40) };
   assert.equal((await api("POST", "/api/letters", worst)).status, 201);
 });
 
@@ -291,6 +291,9 @@ test("invalid input", async (t) => {
     { ...LETTER, body: "x".repeat(5001) },
     { ...LETTER, signature: "x".repeat(61) },
     { ...LETTER, signature: undefined },
+    { ...LETTER, cover: undefined },
+    { ...LETTER, cover: "x".repeat(41) },
+    { ...LETTER, cover: "https://evil.test/a.png" },
     { ...LETTER, body: 5 },
   ];
   for (const input of letters) {
@@ -400,4 +403,79 @@ test("dev mode drops Secure, __Host- and HSTS", async (t) => {
   const res = await client()("POST", "/api/signup", ALICE);
   assert.match(res.setCookie, /^sid=[\w-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=2592000$/);
   assert.equal(res.headers.get("strict-transport-security"), null);
+});
+
+test("password change ends other sessions", async (t) => {
+  const { client } = await start(t);
+  const phone = client();
+  const laptop = client();
+  await phone("POST", "/api/signup", ALICE);
+  await laptop("POST", "/api/login", ALICE);
+  const next = "a brand new passphrase";
+
+  const wrong = await phone("POST", "/api/account/password", { current: "not the password", password: next });
+  assert.equal(wrong.status, 401);
+  assert.equal(wrong.body.error, "invalid_credentials");
+  assert.equal((await phone("POST", "/api/account/password", { current: PASSWORD, password: "short" })).status, 400);
+
+  const done = await phone("POST", "/api/account/password", { current: PASSWORD, password: next });
+  assert.equal(done.status, 204);
+  assert.deepEqual((await phone("GET", "/api/me")).body, { user: { email: ALICE.email } });
+  assert.deepEqual((await laptop("GET", "/api/me")).body, { user: null });
+  assert.equal((await client()("POST", "/api/login", ALICE)).status, 401);
+  assert.equal((await client()("POST", "/api/login", { ...ALICE, password: next })).status, 200);
+});
+
+test("account deletion removes user, sessions and letters", async (t) => {
+  const { client, sql } = await start(t);
+  const alice = client();
+  const bob = client();
+  await alice("POST", "/api/signup", ALICE);
+  await bob("POST", "/api/signup", BOB);
+  const { token } = (await alice("POST", "/api/letters", LETTER)).body;
+  await bob("POST", "/api/letters", LETTER);
+
+  assert.equal((await alice("POST", "/api/account/delete", { password: "not the password" })).status, 401);
+  const gone = await alice("POST", "/api/account/delete", { password: PASSWORD });
+  assert.equal(gone.status, 204);
+  assert.match(gone.setCookie, /Max-Age=0/);
+
+  assert.equal((await client()("GET", `/api/letters/${token}`)).status, 404);
+  assert.equal((await client()("POST", "/api/login", ALICE)).status, 401);
+  assert.deepEqual(
+    ["users", "sessions", "letters"].map((table) => sql(`SELECT * FROM ${table}`).length),
+    [1, 1, 1],
+  );
+});
+
+test("account routes need a session, same origin, and are rate limited", async (t) => {
+  const { client } = await start(t);
+  const api = client();
+  assert.equal((await client()("POST", "/api/account/delete", { password: PASSWORD })).status, 401);
+  await api("POST", "/api/signup", ALICE);
+
+  const foreign = await api("POST", "/api/account/delete", { password: PASSWORD }, { Origin: "http://evil.test" });
+  assert.equal(foreign.status, 403);
+
+  const statuses = [];
+  for (let i = 0; i < 11; i++) {
+    statuses.push((await api("POST", "/api/account/delete", { password: "not the password" })).status);
+  }
+  assert.deepEqual(statuses, [...Array(10).fill(401), 429]);
+});
+
+test("a database without covers is upgraded", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "urletters-old-"));
+  const path = join(dir, "old.db");
+  const old = new DatabaseSync(path);
+  old.exec("CREATE TABLE letters (id INTEGER PRIMARY KEY, token TEXT, user_id INTEGER, title TEXT, body TEXT, signature TEXT, created_at INTEGER)");
+  old.close();
+  const server = createApp({ dbPath: path, distDir: dir });
+  server.emit("close");
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+  const db = new DatabaseSync(path);
+  const columns = db.prepare("SELECT name FROM pragma_table_info('letters')").all().map((row) => row.name);
+  db.close();
+  assert.ok(columns.includes("cover"));
 });

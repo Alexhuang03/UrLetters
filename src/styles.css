@@ -175,6 +175,7 @@ dialog::backdrop { background: rgb(30 22 15 / 0.6); }
 .viewer { width: min(940px, calc(100vw - 24px)); }
 
 .viewer figure { margin: 12px 0 0; text-align: center; }
+.viewer figcaption { margin-bottom: 12px; }
 
 .picture { max-width: 100%; max-height: 70dvh; height: auto; border-radius: 12px; }
 
@@ -185,23 +186,37 @@ dialog::backdrop { background: rgb(30 22 15 / 0.6); }
 .auth button[type="submit"] { width: 100%; margin-top: 16px; }
 
 /* ── write ── */
-.writer {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-  gap: 24px;
-  align-items: start;
-}
+.writer { text-align: center; }
+.writer > button { min-width: 160px; margin-top: 16px; }
 
-.writer form > button { margin-top: 16px; min-width: 160px; }
-
-.preview {
-  max-height: 560px;
-  min-height: 360px;
-  overflow-y: auto;
-  padding: 28px 24px;
-  border-radius: 6px;
-  box-shadow: 0 10px 30px rgb(60 40 20 / 0.16);
+.covers { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.covers legend { width: 100%; margin-bottom: 8px; font-weight: 600; }
+.covers label { width: 88px; margin: 0; font-size: 13px; font-weight: 400; cursor: pointer; }
+.covers img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border: 3px solid var(--surface);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgb(60 40 20 / 0.2);
 }
+.covers input:checked + img { border-color: var(--accent); }
+.covers input:focus-visible + img { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* fields written straight on the paper */
+.writing { display: flex; flex-direction: column; gap: 8px; }
+.writing .ink {
+  flex: none;
+  padding: 4px 6px;
+  border: 0;
+  border-bottom: 1px dashed var(--line);
+  border-radius: 4px;
+  background: transparent;
+}
+.writing textarea.ink { flex: 1; min-height: 120px; resize: none; }
+.writing .sheet-title { margin: 0; font-weight: 600; }
+.writing .sheet-sign { margin: 0; }
 
 /* ── share and list ── */
 .link-field { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block: 12px; }
@@ -213,6 +228,10 @@ dialog::backdrop { background: rgb(30 22 15 / 0.6); }
 .letters { margin: 0; padding: 0; list-style: none; }
 
 /* ── paper and letter ── */
+.account summary { min-height: 32px; font-weight: 600; cursor: pointer; }
+.account form { margin-top: 24px; text-align: left; }
+.account button { margin-top: 12px; }
+
 .paper {
   background-color: var(--paper);
   background-image:
@@ -321,6 +340,28 @@ dialog::backdrop { background: rgb(30 22 15 / 0.6); }
   overflow: hidden;
   overflow-wrap: anywhere;
   pointer-events: auto;
+}
+
+/* a drawing as cover, framed by the paper */
+.card3d-front[data-picture] {
+  display: block;
+  padding: 12px;
+  background: var(--paper);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+
+.card3d-front img { width: 100%; height: 100%; border-radius: 4px; object-fit: cover; }
+
+.card3d-front[data-picture] .card3d-hint {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  translate: -50%;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  white-space: nowrap;
 }
 
 /* the ring must show on the dark cover */

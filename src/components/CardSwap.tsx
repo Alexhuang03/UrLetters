@@ -31,7 +31,7 @@ const DEPTH = 3;
 
 export type CardItem =
   | { kind: "image"; id: string; title: string; src: string; alt?: string }
-  | { kind: "letter"; id: string; title: string; body: string; signature?: string };
+  | { kind: "letter"; id: string; title: string; body: string; signature?: string; cover?: string };
 
 const slot = (k: number) =>
   `translate3d(${k * STEP_X}px, ${-k * STEP_Y}px, ${-k * STEP_Z}px) skewY(6deg)`;
