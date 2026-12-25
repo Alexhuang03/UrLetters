@@ -3,23 +3,30 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import * as K from "./kit.mjs";
-import { birth } from "./birth.mjs";
-import { birthday } from "./birthday.mjs";
-import { christmas } from "./christmas.mjs";
+import { birth, birthMore } from "./birth.mjs";
+import { birthday, birthdayMore } from "./birthday.mjs";
+import { christmas, christmasMore } from "./christmas.mjs";
 import { everyday } from "./everyday.mjs";
-import { halloween } from "./halloween.mjs";
-import { love, wedding } from "./love.mjs";
-import { lunar, newyear } from "./newyear.mjs";
+import { halloween, halloweenMore } from "./halloween.mjs";
+import { love, loveMore, wedding, weddingMore } from "./love.mjs";
+import { lunar, lunarMore, newyear, newyearMore } from "./newyear.mjs";
 import { run } from "./run.mjs";
 
 const { L, svg } = K;
-const covers = { ...everyday, ...christmas, ...newyear, ...lunar, ...birthday, ...love, ...wedding, ...birth, ...halloween };
+// new covers go at the end: the rank of a cover sets its random draws
+const covers = {
+  ...everyday, ...christmas, ...newyear, ...lunar, ...birthday, ...love, ...wedding, ...birth, ...halloween,
+  ...christmasMore, ...newyearMore, ...lunarMore, ...birthdayMore, ...loveMore, ...weddingMore, ...birthMore, ...halloweenMore,
+};
 const STYLE = {
   fenetre: "ink", minuit: "ink", halloween: "ink",
   bouquet: "oil", couronne: "oil", roses: "oil", ourson: "oil", citrouille: "oil",
   collines: "impression", anniversaire: "impression", mariage: "impression", ballons: "impression", "nouvel-an": "impression",
   phare: "romantic", noel: "romantic", lanternes: "romantic",
   bateau: "watercolour", prunier: "watercolour", coeurs: "watercolour", naissance: "watercolour", colombes: "watercolour",
+  cheminee: "oil", bonhomme: "watercolour", traineau: "ink", "feu-artifice": "romantic", masque: "oil", champagne: "watercolour", dragon: "ink", lion: "impression", carpes: "oil",
+  surprise: "watercolour", manege: "romantic", invites: "ink", chats: "ink", velo: "impression", chocolats: "romantic", "piece-montee": "oil", voiture: "ink", "double-bonheur": "romantic",
+  cigogne: "impression", elephant: "watercolour", berceau: "romantic", chaudron: "romantic", fantomes: "watercolour", "chat-noir": "impression",
 };
 
 // all the frame there is: one thin line around the window

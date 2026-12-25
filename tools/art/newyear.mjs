@@ -1,4 +1,4 @@
-import { C, E, GOLD, L, LAMP, P, R, at, berries, bloom, bow, cloud, curl, dust, fade, forest, glow, lg, mansard, moon, n, peak, plant, polar, rg, ribbonText, rnd, rose, scroll, sky, sparkle, star, stars, times, tree, wood } from "./kit.mjs";
+import { C, E, GOLD, L, LAMP, P, R, arc, at, berries, berry, bloom, bow, bulbs, cloud, curl, dust, fade, forest, garland, glow, lamppost, leaf, lg, mansard, moon, n, near, oak, peak, plant, polar, rg, ribbonText, rnd, rose, scroll, sky, sparkle, star, stars, times, tree, wood } from "./kit.mjs";
 
 const tower = (x, base, w, h, [top, low], kind = 0, lit = "#ffd982") => {
   const cells = [[], []];
@@ -86,3 +86,177 @@ export const lunar = {
     };
   },
 };
+
+const firework = (x, y, r, [a, b], count = 26) =>
+  glow(x, y, r * 1.25, b, 0.45) + times(count, (i) => { const deg = (360 / count) * i + rnd(-3, 3), far = r * rnd(0.82, 1.05), [x1, y1] = polar(x, y, far * 0.24, deg), [x2, y2] = polar(x, y, far, deg); return L(`M${n(x1)} ${n(y1)} Q${n((x1 + x2) / 2)} ${n((y1 + y2) / 2 - r * 0.05)} ${n(x2)} ${n(y2 + r * 0.06)}`, i % 2 ? a : b, r * 0.026) + C(x2, y2 + r * 0.06, r * 0.036, "#fff6d8"); }) +
+  times(Math.round(count * 0.6), (i) => { const [px, py] = polar(x, y, r * rnd(0.3, 0.62), (600 / count) * i); return C(px, py, r * 0.028, a); }) + C(x, y, r * 0.08, "#fffbe6");
+// 350 tall
+const eiffel = (x, base, s) => {
+  const iron = lg([[0, "#8a5a34"], [0.35, "#f3d08a"], [0.6, "#d8a058"], [1, "#6b4226"]], 0, 0, 1, 0), dark = "#5b3620";
+  const outer = [[0, 74], [20, 63], [42, 54], [66, 46], [100, 34], [136, 25], [176, 18], [226, 12], [276, 8], [322, 5]], inner = [[0, 44], [20, 37], [42, 30], [66, 24], [100, 13], [136, 6]];
+  const leg = (k) => P(`${outer.slice(0, 6).map(([h, w], i) => `${i ? "L" : "M"}${k * w} ${-h}`).join("")}${[...inner].reverse().map(([h, w]) => `L${k * w} ${-h}`).join("")}Z`, iron, ` stroke="${dark}" stroke-width="1.4"`) + L(times(5, (i) => { const [h1, a1] = outer[i], [h2, a2] = outer[i + 1], b1 = inner[i][1], b2 = inner[i + 1][1]; return `M${k * a1} ${-h1} L${k * b2} ${-h2} M${k * b1} ${-h1} L${k * a2} ${-h2} M${k * a2} ${-h2} H${k * b2} `; }), dark, 1.5);
+  const top = outer.slice(5);
+  return at(x, base, s, `${glow(0, -150, 210, "#ffd98a", 0.4)}${L("M-50 -4 C-42 -66 42 -66 50 -4", dark, 9)}${L("M-50 -4 C-42 -66 42 -66 50 -4", iron, 6)}${leg(-1)}${leg(1)}${P(`${top.map(([h, w], i) => `${i ? "L" : "M"}${-w} ${-h}`).join("")}${[...top].reverse().map(([h, w]) => `L${w} ${-h}`).join("")}Z`, iron, ` stroke="${dark}" stroke-width="1.4"`)}${L(times(13, (i) => { const h = 138 + i * 14, w = (q) => 25 - 20 * Math.min(1, (q - 136) / 186) ** 0.62; return `M${n(-w(h))} ${-h} L${n(w(h + 14))} ${-h - 14} M${n(w(h))} ${-h} L${n(-w(h + 14))} ${-h - 14} `; }), dark, 1.2)}
+${[[66, 52, 10], [136, 30, 8], [322, 9, 7]].map(([h, w, t]) => R(-w, -h - t, w * 2, t, iron, 1, ` stroke="${dark}" stroke-width="1.2"`) + L(times(Math.round(w / 3), (i) => `M${n(-w + 3 + i * 6)} ${-h - t + 2} v${t - 4} `), dark, 1.2)).join("")}${P("M-6 -329 C-6 -340 6 -340 6 -329 Z", iron)}${L("M0 -337 V-356", "#d8a058", 2.6)}${[-1, 1].map((k) => R(k * 60 - 19, -6, 38, 8, "#b99a72", 1)).join("")}${times(34, () => { const h = rnd(4, 320), w = h < 136 ? 74 - h * 0.36 : 25 - (h - 136) * 0.1; return C((rnd(0, 1) < 0.5 ? -1 : 1) * w * rnd(0.55, 0.95), -h, 1.7, "#fffbe0"); })}`);
+};
+const plume = (x, y, s, r, [a, b, c]) =>
+  at(x, y, s, P("M0 0 C-30 -28 -34 -92 2 -126 C16 -132 30 -124 26 -110 C34 -70 22 -26 0 0 Z", lg([[0, a], [0.55, b], [1, c]])) + L(times(15, (i) => { const y0 = -14 - i * 7; return `M${n(1 + i * 0.4)} ${y0} q-12 -6 ${n(-20 + Math.abs(i - 8) * 1.1)} -15 M${n(1 + i * 0.4)} ${y0} q12 -6 ${n(18 - Math.abs(i - 8) * 1.1)} -14 `; }), c, 1.5, ' opacity=".7"') + L("M0 0 Q0 -70 10 -118", "#fff6dc", 2.2) + P("M-8 -104 C-8 -120 18 -128 22 -112 C18 -96 -2 -92 -8 -104 Z", c, ' opacity=".8"') + C(9, -109, 5, GOLD), r);
+const dancers = (x, y, s, gown, flip = 1) =>
+  at(x, y, s, P("M10 0 L14 -52 C10 -74 34 -76 34 -54 L40 0 H28 L25 -34 L21 0 Z", "#231c33") + C(23, -82, 8, "#f0c49c") + P("M15 -84 C14 -96 32 -96 31 -84 C28 -90 20 -90 15 -84 Z", "#3a2620") + P("M-44 0 C-38 -30 -20 -34 -14 -50 L-18 -68 H4 L2 -50 C8 -34 18 -26 22 0 Q-10 8 -44 0 Z", lg([[0, gown[0]], [1, gown[1]]])) + L("M-32 -2 C-26 -24 -14 -32 -10 -46 M-10 0 C-10 -20 -6 -34 -5 -46 M10 0 C6 -20 0 -30 -1 -46", gown[1], 1.6) + C(-6, -80, 7.5, "#f6d3b0") + P("M-14 -80 C-16 -96 4 -96 2 -82 C-2 -88 -8 -88 -14 -80 Z", "#8a4a2a") + C(-9, -94, 5, "#8a4a2a") + L("M2 -64 L20 -62 M-16 -64 L-34 -78 M32 -62 C10 -66 -10 -74 -34 -78", "#f0c49c", 4), 0, flip);
+const chandelier = (x, y, s) => L(`M${x} 0 V${n(y - 30 * s)}`, "#d5a748", 2) + at(x, y, s, glow(0, 0, 90, "#ffe2a0", 0.8) + L("M0 -34 V26 M0 14 C-20 26 -44 20 -44 0 M0 14 C20 26 44 20 44 0 M0 20 C-12 28 -22 22 -22 6 M0 20 C12 28 22 22 22 6", GOLD, 4) + [-44, -22, 0, 22, 44].map((k) => { const y0 = k ? (Math.abs(k) > 30 ? 0 : 6) : -8; return R(k - 3, y0 - 12, 6, 13, "#fffaf0") + P(`M${k} ${y0 - 28} c6 8 5 14 0 14 c-5 0 -6 -6 0 -14 Z`, "#ffcf5a"); }).join("") + times(9, (i) => C(-40 + i * 10, 24 + (4 - Math.abs(i - 4)) * 4, 2.6, "#e6f4fb")) + C(0, 36, 6, GOLD));
+const mask = (x, y, s) => {
+  const eyes = "M24 -2 C38 -26 78 -28 98 -8 C84 12 44 14 24 -2 Z M-24 -2 C-38 -26 -78 -28 -98 -8 C-84 12 -44 14 -24 -2 Z", edge = "M0 -36 C30 -64 92 -76 138 -60 C146 -14 122 46 74 54 C42 58 20 34 0 26 C-20 34 -42 58 -74 54 C-122 46 -146 -14 -138 -60 C-92 -76 -30 -64 0 -36 Z";
+  const side = `${L("M60 -44 C86 -58 116 -46 112 -30 C108 -18 92 -24 98 -34 M36 28 C54 44 82 42 96 26 C104 14 90 6 84 16 M18 -34 C28 -44 40 -44 44 -36", GOLD, 3.4)}${times(9, (i) => C(...polar(61, -7, 48, 200 + i * 17.5), 2.6, "#fff6dc"))}${P("M118 -44 l8 10 l-8 12 l-8 -12 Z", "#3f9a8a")}`;
+  return at(x, y, s, `<path d="${edge} ${eyes}" fill-rule="evenodd" fill="${lg([[0, "#fffdf6"], [0.5, "#f3e2c4"], [1, "#c99a5a"]])}"/><path d="${edge}" fill="none" stroke="#8f6320" stroke-width="9"/><path d="${edge}" fill="none" stroke="#f0cb6a" stroke-width="5.5"/><path d="${eyes}" fill="none" stroke="#8f6320" stroke-width="7"/><path d="${eyes}" fill="none" stroke="#f0cb6a" stroke-width="4"/>${side}<g transform="scale(-1 1)">${side}</g>${P("M0 -62 L16 -40 L0 -14 L-16 -40 Z", "#c8323f", ' stroke="#f0cb6a" stroke-width="4"')}${P("M0 -56 L10 -41 L0 -38 L-10 -41 Z", "#ff9a94")}${times(9, (i) => berry(-32 + i * 8, -64 + Math.abs(i - 4) * 3.4, 4.4, i % 2 ? "gold" : "white"))}`);
+};
+const bottle = (x, y, s, r) =>
+  at(x, y, s, `${P("M-34 0 V-118 C-34 -150 -14 -156 -13 -190 V-214 H13 V-190 C14 -156 34 -150 34 -118 V0 Z", lg([[0, "#1f4a36"], [0.3, "#4f8f66"], [0.6, "#2a5f45"], [1, "#12301f"]], 0, 0, 1, 0))}${P("M-20 -152 C-13 -168 -13 -190 -13 -216 H13 C13 -190 13 -168 20 -152 Q0 -140 -20 -152 Z", GOLD)}${L("M-14 -196 H14 M-14 -204 H14", "#8f6320", 1.8)}${R(-34, -106, 68, 74, "#fff8e6", 2)}${R(-30, -101, 60, 64, "none", 1, ' stroke="#c9973f" stroke-width="2"')}${star(0, -80, 14)}${L("M-20 -58 H20 M-14 -50 H14 M-18 -44 H18", "#8f6320", 2.2)}${L("M-26 -118 C-26 -140 -12 -150 -9 -166", "#cfe9d6", 4, ' opacity=".6"')}`, r);
+const bucket = (x, y, s) =>
+  at(x, y, s, `${E(0, 2, 74, 9, "#1c2436", ' opacity=".25"')}${P("M-78 -112 H78 L58 -4 Q0 8 -58 -4 Z", lg([[0, "#8fa0b8"], [0.25, "#ffffff"], [0.5, "#c3cfde"], [0.8, "#eef3f8"], [1, "#7486a0"]], 0, 0, 1, 0))}${L("M-70 -76 Q0 -62 70 -76 M-62 -30 Q0 -16 62 -30", GOLD, 3)}${R(-85, -122, 170, 14, lg([[0, "#f7e3a0"], [1, "#b98431"]]), 6)}${[-1, 1].map((k) => C(k * 78, -84, 12, "none", ' stroke="#d5a748" stroke-width="5"')).join("")}${times(12, () => C(rnd(-54, 54), rnd(-70, -10), rnd(1.6, 3), "#ffffff", ' opacity=".8"'))}`);
+
+export const newyearMore = {
+  "feu-artifice": () => ({
+    mat: "#46305e",
+    scene: [
+      sky([0, "#0b1036"], [0.5, "#2e2a6b"], [0.8, "#8f4a86"], [1, "#f0a07a"]) + stars(130, 320) + firework(200, 60, 44, ["#ffd0dc", "#ea8aa4"], 20) + firework(140, 210, 34, ["#ffe9a0", "#f2b84b"], 18) + firework(270, 190, 36, ["#c8f0ec", "#4fb3b5"], 18) + fade(0.35, cloud(90, 300, 0.9, ["#8a5f9e", "#4a3a78"]) + cloud(320, 320, 0.9, ["#8a5f9e", "#4a3a78"], -1)),
+      firework(92, 132, 74, ["#ffd98a", "#f2903c"], 30) + firework(314, 110, 78, ["#ffb0b8", "#e4405a"], 32) + firework(324, 262, 54, ["#b8f0e6", "#3fa3b5"], 26) + firework(74, 276, 48, ["#e0c8ff", "#9a6be0"], 24),
+      fade(0.85, [[-10, 66, 60], [56, 58, 84], [114, 54, 58], [232, 58, 66], [290, 62, 90], [350, 62, 62]].map(([x, w, h]) => mansard(x, 440, w, h, ["#a08ab8", "#7a6699", "#4a4478"], 0.6)).join("")) + [[-14, 86, 62], [72, 74, 82], [256, 76, 78], [332, 86, 60]].map(([x, w, h]) => mansard(x, 505, w, h, ["#e6d3c0", "#b39a94", "#54587f"], 0.7)).join("") + times(9, (i) => oak(150 + i * 13, 505, 0.42, ["#2f4a4a", "#4b6b5a", "#7a9468"])),
+    ],
+    front: [
+      eiffel(250, 622, 1.34),
+      [[60, 622, -40], [84, 610, -74], [48, 612, -110], [112, 626, -16], [70, 630, 188]].map(([x, y, a], i) => plant(i % 2 ? "gold" : "olive", x, y, 0.7, a) + plant(i % 2 ? "gold" : "olive", 500 - x, y, 0.7, 180 - a)).join("") + P("M118 646 C126 612 160 606 186 614 C214 600 286 600 314 614 C340 606 374 612 382 646 C320 656 180 656 118 646 Z", lg([[0, "#5b8560"], [1, "#2c4d40"]])) + times(60, () => { const x = rnd(128, 372); return C(x, rnd(616, 644), rnd(5, 9), rnd(0, 1) < 0.5 ? "#5b8560" : "#8fb070", ' opacity=".7"'); }) + times(12, (i) => bloom(136 + i * 21, 628 + (i % 3) * 7, 7, i % 2 ? "cream" : "coral", i * 20)) + lamppost(136, 640, 0.86) + lamppost(364, 640, 0.86) + rose(70, 614, 31, "red") + rose(108, 632, 20, "peach") + rose(38, 632, 20, "gold") + rose(430, 614, 31, "red") + rose(392, 632, 20, "peach") + rose(462, 632, 20, "gold") + curl(56, 356, 0.52, "#e9c873", 62) + curl(456, 330, 0.52, "#ea8aa4", 84) + star(72, 78, 18) + star(428, 78, 18) + sparkle(112, 48, 9) + sparkle(388, 48, 9) + sparkle(34, 128, 8) + sparkle(466, 128, 8),
+    ],
+  }),
+  masque: () => {
+    const fan = [["#ffe0a0", "#e9a23b", "#a8621f"], ["#f58a94", "#c8324a", "#6b1022"], ["#8fd6cc", "#2f8a86", "#124a50"]];
+    return {
+      mat: "#1f4a50",
+      scene: [
+        R(0, 0, 400, 500, lg([[0, "#e6b76a"], [0.6, "#c98a4a"], [1, "#8a5230"]])) + [40, 146, 252].map((x) => P(`M${x} 340 V150 A54 54 0 0 1 ${x + 108} 150 V340 Z`, "#fff0cf") + P(`M${x + 9} 334 V152 A45 45 0 0 1 ${x + 99} 152 V334 Z`, lg([[0, "#141a48"], [0.7, "#5a3f86"], [1, "#c06a8a"]]))).join("") + firework(94, 180, 34, ["#ffd98a", "#f2903c"], 20) + firework(200, 150, 32, ["#ffb0b8", "#e4405a"], 20) + firework(306, 184, 34, ["#b8f0e6", "#3fa3b5"], 20) + L("M94 96 V340 M200 96 V340 M306 96 V340 M49 240 H139 M155 240 H245 M261 240 H351", "#fff0cf", 4),
+        [30, 136, 242, 348].map((x) => R(x, 90, 20, 280, lg([[0, "#fff6df"], [0.5, "#f0d9a8"], [1, "#b98a52"]], 0, 0, 1, 0)) + R(x - 5, 80, 30, 14, GOLD, 2) + R(x - 5, 360, 30, 14, GOLD, 2)).join("") + chandelier(94, 90, 0.8) + chandelier(306, 90, 0.8),
+        P("M-5 374 H405 V505 H-5 Z", lg([[0, "#e9cfa0"], [1, "#9c6a42"]])) + times(6, (r) => times(9, (i) => { const y0 = 374 + r * r * 4 + r * 2, y1 = 374 + (r + 1) ** 2 * 4 + (r + 1) * 2, k = (y) => 24 + (y - 374) * 0.42; return (i + r) % 2 ? "" : P(`M${n(200 + (i - 4.5) * k(y0))} ${y0} H${n(200 + (i - 3.5) * k(y0))} L${n(200 + (i - 3.5) * k(y1))} ${y1} H${n(200 + (i - 4.5) * k(y1))} Z`, "#6b3a30"); })) + dancers(84, 436, 0.86, ["#f3a6b2", "#c04a68"]) + dancers(322, 432, 0.82, ["#a8dcdc", "#3f8a96"], -1) + dancers(196, 470, 0.94, ["#ffe2a0", "#d8963a"]) + P("M20 -5 H96 C92 120 70 210 20 262 Z M380 -5 H304 C308 120 330 210 380 262 Z", lg([[0, "#c8324a"], [1, "#6b1022"]])) + L("M44 0 C46 100 40 180 28 236 M66 0 C66 100 56 170 40 220 M84 0 C82 90 72 150 58 196 M356 0 C354 100 360 180 372 236 M334 0 C334 100 344 170 360 220 M316 0 C318 90 328 150 342 196", "#8f1a30", 4) + L("M96 0 C92 120 70 210 20 262 M304 0 C308 120 330 210 380 262", GOLD, 4),
+      ],
+      front: [
+        [-84, -66, -48, -31, -15, 0, 15, 31, 48, 66, 84].map((a, i) => { const [px, py] = polar(250, 352, 34, a - 90); return plume(px, py, 1.72 - Math.abs(a) * 0.0058, a, fan[i % 3]); }).join("") + L("M96 330 C40 380 74 440 44 500 C30 540 60 560 40 600 M404 330 C460 380 426 440 456 500 C470 540 440 560 460 600", "#6b1022", 13) + L("M96 330 C40 380 74 440 44 500 C30 540 60 560 40 600 M404 330 C460 380 426 440 456 500 C470 540 440 560 460 600", "#d8455c", 8),
+        mask(250, 366, 1.24) + [[96, 612, -40], [70, 604, -76], [54, 612, -110], [130, 624, -14], [70, 624, 186]].map(([x, y, a], i) => plant(i % 2 ? "gold" : "wine", x, y, 0.74, a) + plant(i % 2 ? "gold" : "wine", 500 - x, y, 0.74, 180 - a)).join("") + rose(80, 606, 35, "wine") + rose(124, 624, 23, "gold") + rose(40, 628, 21, "peach") + rose(420, 606, 35, "wine") + rose(376, 624, 23, "gold") + rose(460, 628, 21, "peach") + bow(250, 612, 0.74, ["#2f8a86", "#124a50", "#8fd6cc"]) + curl(150, 556, 0.6, "#e9c873", 20) + curl(300, 566, 0.6, "#ea8aa4", 8) + star(66, 84, 16) + star(434, 84, 16) + dust(30, 60, 560, 440, 650, "#f3d98b", 1, 2.8),
+      ],
+    };
+  },
+  champagne: () => ({
+    mat: "#f0dcae",
+    scene: [
+      sky([0, "#17304f"], [0.6, "#2f6480"], [1, "#6fa5ac"]) + times(9, (i) => R(i * 48 - 8, 0, 24, 500, "#ffffff", 0, ' opacity=".05"')) + times(30, () => { const x = rnd(20, 380), y = rnd(30, 400); return glow(x, y, rnd(10, 26), pickWarm(), 0.6); }) + firework(80, 250, 46, ["#ffd98a", "#f2b84b"], 22) + firework(326, 270, 50, ["#ffd98a", "#f2b84b"], 22),
+      C(200, 142, 84, GOLD) + C(200, 142, 75, "#8f6320") + C(200, 142, 73, rg([[0, "#fffdf4"], [1, "#f0dfba"]])) + times(12, (i) => { const [a, b] = polar(200, 142, 64, i * 30), [c, d] = polar(200, 142, i % 3 ? 54 : 47, i * 30); return L(`M${n(a)} ${n(b)} L${n(c)} ${n(d)}`, "#3a2c22", i % 3 ? 5 : 8); }) + `<g transform="rotate(-24 200 142)">${L("M200 142 V106", "#2a2130", 8)}</g><g transform="rotate(-6 200 142)">${L("M200 142 V90", "#2a2130", 6)}</g>` + C(200, 142, 9, "#c98f35") + bulbs(-10, 205, 40, 26, 8) + bulbs(195, 410, 40, 26, 8),
+      P("M-5 420 H405 V505 H-5 Z", "#fff8ee") + E(200, 420, 215, 14, "#fffdf8") + times(24, (_, t) => { const x = 410 * t - 5; return C(x, 456, 12, "#fff8ee") + C(x, 456, 5, "#5f93a5", ' opacity=".6"') + C(x, 456, 9, "none", ' stroke="#d9c6a0" stroke-width="1"'); }) + L("M-5 438 H405", "#d9c6a0", 1.4),
+    ],
+    front: [
+      bottle(242, 590, 1.26, 13) + times(16, (i) => { const deg = -128 + i * 6.4, d = rnd(90, 190), [x, y] = polar(302, 322, d, deg); return L(`M302 322 Q${n((302 + x) / 2)} ${n((322 + y) / 2 - 26)} ${n(x)} ${n(y)}`, i % 2 ? "#fff6d2" : "#f7d98a", rnd(3, 7)); }) + times(110, () => { const deg = rnd(-150, -34), d = rnd(6, 210) , [x, y] = polar(302, 322, d, deg); return C(x, y + d * d * 0.0006, rnd(2, 8.5) * (1.15 - d / 260), ["#fffdf4", "#fff0c0", "#f7d98a"][Math.floor(rnd(0, 3))]); }) + at(374, 126, 1.2, P("M-9 -16 C-14 -26 14 -26 9 -16 L8 14 Q0 18 -8 14 Z", lg([[0, "#e0b27a"], [1, "#a8743f"]], 0, 0, 1, 0)) + R(-10, -8, 20, 6, GOLD, 2) + L("M-3 0 v6 M3 3 v6", "#7c5228", 1.6), 34) + L("M352 162 q-8 8 -8 18 M366 170 q-4 8 -2 16", "#ffffff", 3),
+      times(9, (i) => at(192 + i * 14.5, 490 + (i % 2) * 7, 1, R(-13, -13, 26, 26, lg([[0, "#ffffff"], [1, "#b5d3e6"]]), 5) + L("M-7 -7 h9", "#fff", 2.4), i * 31)) + bucket(250, 620, 1.12) + bow(250, 556, 0.62, ["#c8324a", "#7a1428", "#f08a94"]) + flute(94, 616, 1.1, -7) + flute(406, 616, 1.1, 7) + [[60, 636, 200], [130, 640, -14], [40, 630, 236], [150, 634, -44]].map(([x, y, a], i) => plant(i % 2 ? "olive" : "gold", x, y, 0.56, a) + plant(i % 2 ? "olive" : "gold", 500 - x, y, 0.56, 180 - a)).join("") + rose(46, 638, 21, "white") + rose(140, 642, 18, "gold") + rose(454, 638, 21, "white") + rose(360, 642, 18, "gold") + curl(66, 90, 0.72, "#c8324a", 80) + curl(446, 176, 0.62, "#2f6480", 84) + curl(60, 330, 0.56, "#2f6480", 70) + star(84, 70, 16) + star(424, 70, 14),
+    ],
+  }),
+};
+const pickWarm = () => ["#ffe2a0", "#ffd0a0", "#fff6d8"][Math.floor(rnd(0, 3))];
+
+const ingot = (x, y, s) => at(x, y, s, P("M-40 -16 C-34 -4 -24 2 0 2 C24 2 34 -4 40 -16 C36 12 24 18 0 18 C-24 18 -36 12 -40 -16 Z", GOLD, ' stroke="#8f6320" stroke-width="1.6"') + E(0, -4, 20, 12, rg([[0, "#fff6cf"], [1, "#d8a946"]], 0.4, 0.3, 0.8), ' stroke="#8f6320" stroke-width="1.4"') + L("M-34 -6 C-28 6 -16 10 -4 10", "#fff6cf", 2));
+const mandarin = (x, y, r) => C(x, y, r, rg([[0, "#ffc56a"], [0.5, "#f2902f"], [1, "#c05a17"]], 0.35, 0.3, 0.75)) + times(7, (i) => C(x + Math.cos(i * 2.4) * r * 0.55, y + Math.sin(i * 2.4) * r * 0.55, r * 0.05, "#c05a17")) + leaf(x, y - r * 0.86, r * 0.02, -24) + leaf(x, y - r * 0.86, r * 0.018, 200);
+const crackers = (x, top, count, s = 1) =>
+  L(`M${x} ${top} V${top + count * 15 * s + 8}`, "#8f6320", 2) + times(count, (i) => { const y = top + 12 + i * 15 * s; return [-1, 1].map((k) => at(x, y, s, R(k > 0 ? 3 : -25, -6, 22, 12, lg([[0, "#f0604a"], [1, "#a81f22"]]), 2) + R(k > 0 ? 6 : -21, -6, 4, 12, GOLD) + R(k > 0 ? 17 : -10, -6, 4, 12, GOLD), k * (24 + rnd(-6, 6)))).join(""); }) + glow(x, top + count * 15 * s + 18, 46, "#ffd27a", 0.95) + star(x, top + count * 15 * s + 18, 20, 12) + times(12, () => C(x + rnd(-30, 30), top + count * 15 * s + 18 + rnd(-24, 30), rnd(1.6, 3.4), rnd(0, 1) < 0.5 ? "#e4402f" : "#ffd76a"));
+// head of the lion dance, 260 wide
+const lionHead = (x, y, s) => {
+  const red = rg([[0, "#ff8a4f"], [0.5, "#e23a2c"], [1, "#9c1a20"]], 0.5, 0.35, 0.75), teal = lg([[0, "#6fc9b0"], [1, "#1f6f66"]]);
+  const fluff = (list, r) => list.map(([px, py]) => C(px, py, r, "#e6b870")).join("") + list.map(([px, py]) => C(px - 1, py - 2, r * 0.84, "#fffaf0")).join("") + L(list.map(([px, py, a]) => { const [qx, qy] = polar(px, py, r * 0.7, a - 90); return `M${n(px)} ${n(py)} L${n(qx)} ${n(qy)}`; }).join(""), "#e3c08a", 1.2);
+  const side = (k) => `<g transform="scale(${k} 1)">${P("M82 -98 C92 -140 132 -148 146 -128 C148 -102 126 -78 98 -72 Z", red, ' stroke="#8f1f22" stroke-width="2"')}${P("M96 -98 C104 -122 126 -130 134 -120 C134 -104 118 -90 102 -84 Z", "#ffc9a8")}${fluff(arc(116, -108, 32, 32, 200, 385, 9), 7)}</g>`;
+  const eye = (k) => `<g transform="scale(${k} 1)">${E(47, -40, 38, 34, GOLD, ' stroke="#8f6320" stroke-width="1.6"')}${E(47, -40, 31, 27, "#ffffff")}${C(42, -36, 16, "#1c1420")}${C(42, -36, 16, "none", ' stroke="#3f9a8a" stroke-width="3"')}${C(36, -43, 5.4, "#fff")}${C(48, -30, 2.4, "#fff")}${P("M10 -52 C22 -80 74 -82 86 -48 C66 -64 34 -64 10 -52 Z", teal)}${fluff(arc(48, -44, 42, 38, 196, 344, 11), 7)}${P("M14 -92 C24 -116 64 -124 96 -96 C76 -98 66 -92 60 -84 C46 -92 28 -92 14 -92 Z", teal, ' stroke="#fff0c0" stroke-width="2.4"')}${L("M78 -4 C96 -10 100 10 88 12 C80 12 80 2 88 2 M14 -112 C20 -124 32 -126 38 -122", GOLD, 3)}${C(100, 14, 15, "#b8262a")}${C(97, 10, 11, "#f0604a")}</g>`;
+  return at(x, y, s, `${P("M-118 0 C-156 80 -146 170 -112 206 H112 C146 170 156 80 118 0 Z", lg([[0, "#d8362c"], [1, "#8f1a22"]]))}${times(7, (r) => times(12, (i) => { const px = -132 + i * 24 + (r % 2) * 12, py = 40 + r * 24; return Math.abs(px) < 128 - Math.abs(r - 3) * 4 ? P(`M${px - 12} ${py} A12 14 0 0 0 ${px + 12} ${py} Z`, ["#f2b84b", "#e8683c", "#3f9a8a"][(i + r) % 3], ' stroke="#fff0c0" stroke-width="1.4"') : ""; }))}${fluff(arc(0, 60, 142, 146, 172, 8, 34), 11)}${side(1)}${side(-1)}${fluff(arc(0, -36, 122, 112, 168, 372, 32), 14)}${E(0, -36, 112, 102, red)}
+${L("M-84 -70 C-60 -122 60 -122 84 -70 M-70 -84 C-48 -130 48 -130 70 -84", "#ffcf6a", 3)}${times(9, (i) => C(-64 + i * 16, -112 - (4 - Math.abs(i - 4)) * 3, 3, "#fff0c0"))}${P("M-16 -124 C-14 -156 -2 -176 12 -186 C14 -160 20 -142 16 -124 Q0 -116 -16 -124 Z", GOLD, ' stroke="#8f6320" stroke-width="1.6"')}${L("M-13 -136 Q0 -130 16 -138 M-10 -150 Q2 -144 14 -152 M-4 -164 Q4 -160 12 -166", "#c8322f", 3)}${C(0, -98, 17, GOLD)}${C(0, -98, 12, "#dff0f6")}${L("M-6 -102 L4 -92", "#fff", 3)}
+${P("M-92 16 C-60 44 60 44 92 16 C98 76 56 114 0 114 C-56 114 -98 76 -92 16 Z", "#4a0d16")}${E(0, 88, 44, 22, "#f2808a")}${L("M0 72 V104", "#c0506a", 2.4)}${times(9, (i) => R(-62 + i * 14, 34 - Math.abs(i - 4) * 2.2, 12, 15, "#fffdf4", 4))}${L("M-92 18 C-98 80 -56 118 0 118 C56 118 98 80 92 18", "#c8322f", 13)}${L("M-92 18 C-98 80 -56 118 0 118 C56 118 98 80 92 18", "#ffcf6a", 3)}${eye(1)}${eye(-1)}${P("M-30 4 C-34 -16 -14 -24 0 -22 C14 -24 34 -16 30 4 C24 18 -24 18 -30 4 Z", teal, ' stroke="#fff0c0" stroke-width="2.4"')}${E(-13, 6, 6, 5, "#123f3c")}${E(13, 6, 6, 5, "#123f3c")}${L("M-12 -12 Q0 -18 12 -12", "#d8f6ea", 3)}${fluff(arc(0, 10, 98, 26, 176, 4, 19), 10)}${fluff(arc(0, 26, 100, 104, 164, 16, 21), 10)}
+${L(times(17, (i) => `M${-40 + i * 5} 130 q${n((i - 8) * 0.6)} 26 ${n((i - 8) * 1.4)} ${54 - Math.abs(i - 8) * 3} `), "#e6b870", 5)}${L(times(16, (i) => `M${-38 + i * 5} 128 q${n((i - 7.5) * 0.6)} 26 ${n((i - 7.5) * 1.4)} ${50 - Math.abs(i - 7.5) * 3} `), "#fffaf0", 3)}`);
+};
+// a body that follows a line of points, thin at the tail, and its place and heading at any length
+const serpent = (points, wide) => {
+  const mid = [points[0], ...points, points[points.length - 1]], line = [];
+  for (let i = 1; i < mid.length - 2; i++) for (let k = 0; k < 14; k++) {
+    const t = k / 14, on = (c) => 0.5 * (2 * mid[i][c] + (mid[i + 1][c] - mid[i - 1][c]) * t + (2 * mid[i - 1][c] - 5 * mid[i][c] + 4 * mid[i + 1][c] - mid[i + 2][c]) * t * t + (3 * mid[i][c] - mid[i - 1][c] - 3 * mid[i + 1][c] + mid[i + 2][c]) * t ** 3);
+    line.push([on(0), on(1)]);
+  }
+  const last = line.length - 1, body = line.map(([x, y], i) => { const [ax, ay] = line[Math.max(0, i - 1)], [bx, by] = line[Math.min(last, i + 1)], t = i / last; return [x, y, Math.atan2(by - ay, bx - ax), wide * (t < 0.42 ? 0.1 + 0.9 * Math.sin((t / 0.42) * (Math.PI / 2)) : 1 - 0.2 * ((t - 0.42) / 0.58))]; });
+  const off = (i, k) => { const [x, y, a, w] = body[i]; return `${n(x + Math.sin(a) * w * k)} ${n(y - Math.cos(a) * w * k)}`; };
+  const band = (k1, k2, fill, more) => P(`M${body.map((_, i) => off(i, k1)).join("L")}L${body.map((_, i) => off(last - i, k2)).join("L")}Z`, fill, more);
+  const rows = [0.72, 0.36, 0, -0.36], step = 3;
+  return {
+    body,
+    art: times(Math.floor(last / 5), (j) => { const i = 3 + j * 5; if (i + 3 > last) return ""; return P(`M${off(i - 3, 0.9)} Q${off(i, 1.5)} ${off(Math.max(0, i - 4), 1.86)} Q${off(i + 2, 1.7)} ${off(Math.min(last, i + 3), 0.9)} Z`, j % 2 ? "#3f9a7a" : "#e9a93b"); }) + band(1, -1, "#d8402f", ' stroke="#7a1420" stroke-width="3"') + band(-0.5, -1, "#ffe3a0") + L(times(Math.floor(last / 2), (j) => `M${off(j * 2, -0.5)} L${off(j * 2, -0.98)} `), "#c98a35", 1.6) + L(`M${body.map((_, i) => off(i, -0.5)).join("L")}`, "#c98a35", 1.8) +
+      rows.map((k, r) => L(times(Math.floor(last / step) - 1, (j) => { const i = j * step + (r % 2) + 1; return i + step > last ? "" : `M${off(i, k + 0.2)} Q${off(Math.min(last, i + step), k)} ${off(i, k - 0.2)} `; }), "#ffcf6a", 1.7)).join("") + L(`M${body.slice(8).map((_, i) => off(i + 8, 0.62)).join("L")}`, "#ff9a6a", 2.4, ' opacity=".6"'),
+  };
+};
+const claw = (x, y, s, r, flip = 1) =>
+  at(x, y, s, P("M-14 -6 C-6 -18 14 -14 22 0 C30 10 42 10 50 20 C56 30 50 42 40 42 C30 44 26 34 14 28 C-2 22 -18 10 -14 -6 Z", "#d8402f", ' stroke="#7a1420" stroke-width="2.4"') + P("M6 -10 C0 -26 -14 -30 -24 -26 C-14 -20 -14 -10 -10 0 Z", "#3f9a7a") + L("M44 24 C58 18 68 22 74 32 M48 30 C62 32 68 40 68 52 M42 38 C50 46 50 56 44 66 M34 38 C32 50 26 56 16 58", "#8f6320", 7) + L("M44 24 C58 18 68 22 74 32 M48 30 C62 32 68 40 68 52 M42 38 C50 46 50 56 44 66 M34 38 C32 50 26 56 16 58", "#ffd97a", 4) + L("M-2 -2 C10 0 20 10 34 18", "#ffcf6a", 2), r, flip);
+// facing right, 170 wide with its mane
+const dragonHead = (x, y, s, r = 0) => {
+  const strand = (px, py, len, a, fill) => at(px, py, len / 100, P("M0 -13 C-34 -26 -66 -16 -100 -30 C-78 -2 -40 14 0 13 Z", fill, ' stroke="#7a1420" stroke-width="2"'), a);
+  return at(x, y, s, `${[[-34, -28, 74, 44, 0], [-42, -14, 86, 20, 1], [-46, 2, 92, 0, 2], [-44, 18, 84, -22, 0], [-34, 32, 72, -46, 1], [-18, 42, 56, -70, 2]].map(([a, b, l, d, c]) => strand(a, b, l, d, ["#3f9a7a", "#ffcf6a", "#f0852d"][c])).join("")}${L("M-14 -34 C-22 -60 -46 -66 -58 -92 M-34 -58 C-32 -74 -40 -84 -38 -98", "#8f6320", 10)}${L("M-14 -34 C-22 -60 -46 -66 -58 -92 M-34 -58 C-32 -74 -40 -84 -38 -98", "#ffd97a", 6)}
+${P("M18 12 C34 20 52 20 74 16 L70 30 C50 40 30 38 10 30 Z", "#5b0d18")}${P("M24 30 C40 18 60 24 78 10 C76 28 56 38 36 38 Z", "#f2707a")}${P("M-52 26 C-62 -2 -44 -38 -8 -40 C14 -42 24 -28 40 -28 C54 -38 78 -36 88 -18 C96 -4 88 10 74 10 C54 10 38 8 22 14 C30 26 52 34 74 26 C72 46 40 56 12 52 C-14 50 -42 48 -52 26 Z", lg([[0, "#f0604a"], [1, "#a81f22"]]), ' stroke="#7a1420" stroke-width="3"')}${P("M12 52 C40 56 72 46 74 26 C56 34 34 28 24 18 C8 20 -4 36 12 52 Z", "#ffe3a0", ' stroke="#7a1420" stroke-width="2"')}${[30, 42, 54, 66].map((k, i) => P(`M${k} ${9 - (i > 1 ? 0 : 0)} l4 11 l5 -11 Z`, "#fffdf4", ' stroke="#7a1420" stroke-width=".8"')).join("")}${[40, 54, 66].map((k) => P(`M${k} 30 l4 -10 l5 9 Z`, "#fffdf4", ' stroke="#7a1420" stroke-width=".8"')).join("")}
+${P("M-12 -26 C-8 -48 24 -48 34 -34 C22 -36 16 -30 12 -22 Z", "#3f9a7a", ' stroke="#7a1420" stroke-width="2"')}${E(8, -16, 13, 11, "#fffdf4", ' stroke="#7a1420" stroke-width="2.4"')}${C(12, -15, 6.4, "#e9a93b")}${C(13, -15, 3.6, "#1c1420")}${C(11, -18, 1.6, "#fff")}${P("M70 -28 C80 -34 92 -24 84 -14 C78 -8 68 -14 72 -20 Z", "#ffcf6a", ' stroke="#7a1420" stroke-width="1.6"')}${C(79, -20, 2.6, "#5b0d18")}${L("M34 -22 C44 -14 56 -14 66 -12 M-30 -4 C-26 10 -12 16 0 12 M-36 14 C-28 26 -14 30 0 28", "#ffcf6a", 2.6)}${L("M78 0 C104 -8 112 18 134 6 M72 6 C92 14 92 36 112 40", "#8f6320", 5)}${L("M78 0 C104 -8 112 18 134 6 M72 6 C92 14 92 36 112 40", "#ffd97a", 2.8)}${P("M16 50 C10 70 20 82 12 100 C32 92 42 74 48 48 C38 54 26 54 16 50 Z", "#3f9a7a", ' stroke="#7a1420" stroke-width="2"')}`, r);
+};
+const lily = (x, y, s, r = 0) => at(x, y, s, P("M0 0 L46 -14 A48 48 0 1 0 46 14 Z", rg([[0, "#a8cf8a"], [0.6, "#5f9a62"], [1, "#2f6348"]])) + L(times(9, (i) => { const [a, b] = polar(0, 0, 42, 38 + i * 35.5); return `M0 0 L${n(a)} ${n(b)} `; }), "#cfe6b0", 1.6, ' opacity=".7"') + C(0, 0, 3, "#cfe6b0"), r);
+export const lotus = (x, y, s, [a, b, c] = ["#fff4f4", "#f7a8bc", "#d8587e"]) => {
+  const petal = (r, k, w = 1) => `<g transform="rotate(${r}) scale(${w * k} ${k})">${P("M0 4 C-26 -14 -22 -52 0 -72 C22 -52 26 -14 0 4 Z", lg([[0, c], [0.35, b], [1, a]]), ` stroke="${c}" stroke-width="1.2"`)}${L("M0 -4 V-54 M-6 -8 Q-12 -30 -5 -52 M6 -8 Q12 -30 5 -52", c, 0.9, ' opacity=".5"')}</g>`;
+  return at(x, y, s, [-78, 78, -58, 58, -36, 36, -14, 14].map((r) => petal(r, 1)).join("") + C(0, -20, 13, "#f7d76a") + [-88, 88, -62, 62, -30, 30, 0].map((r) => petal(r, 0.72, 1.16)).join(""));
+};
+// carp seen from above, head up, tail bent to the right. 250 long
+const carp = (x, y, s, r, [body, spot, fin]) =>
+  at(x, y, s, `${P("M56 88 C58 112 36 142 10 152 C42 154 70 140 80 118 C94 138 124 146 150 138 C120 124 94 102 72 76 Z", lg([[0, spot, 0.95], [1, fin, 0.8]], 0, 0, 1, 1))}${L("M62 86 C62 110 46 134 24 148 M66 84 C72 112 66 128 56 142 M68 82 C84 108 100 128 126 138 M70 80 C88 104 106 116 134 134", "#fff6e6", 1.8, ' opacity=".8"')}${P("M-32 -44 C-60 -54 -90 -38 -98 -10 C-74 -14 -48 -10 -28 -18 Z M31 -54 C60 -70 92 -58 104 -36 C78 -36 52 -26 34 -26 Z M-14 22 C-34 26 -46 42 -44 58 C-28 48 -12 46 2 44 Z M36 14 C56 10 72 22 76 36 C62 34 50 36 42 38 Z", lg([[0, fin, 0.95], [1, spot, 0.8]], 0, 0, 1, 1))}${L("M-34 -40 C-58 -44 -78 -32 -92 -14 M-34 -32 C-54 -32 -68 -24 -82 -14 M34 -48 C58 -58 80 -52 98 -38 M36 -40 C56 -46 72 -42 88 -36", "#fff6e6", 1.8, ' opacity=".8"')}
+${P("M-10 -100 C16 -102 32 -80 34 -46 C36 -4 44 40 74 76 L58 90 C16 56 -20 10 -35 -36 C-44 -68 -34 -96 -10 -100 Z", lg([[0, body[0]], [0.5, body[1]], [1, body[0]]], 0, 0, 1, 0), ` stroke="${body[2]}" stroke-width="2"`)}${P("M-24 -92 C-8 -104 18 -100 26 -76 C16 -66 0 -62 -16 -70 C-26 -74 -28 -84 -24 -92 Z M-32 -30 C-14 -44 10 -36 14 -18 C14 2 -6 6 -18 0 C-26 -8 -32 -20 -32 -30 Z M35 -26 C28 -14 24 4 32 18 C40 20 42 12 40 0 Z M20 34 C36 26 52 42 62 62 C54 72 42 68 34 58 C24 50 16 42 20 34 Z", spot)}${L(times(30, (i) => { const row = Math.floor(i / 5), t = row / 6, cx = -2 + t * t * 46, cy = -44 + row * 20, w = 27 - row * 3; return `M${n(cx + (((i % 5) - 2) * w) / 2.6 - 5)} ${n(cy + (row % 2) * 4)} q5 7 10 0 `; }), body[2], 1.5, ' opacity=".6"')}${P("M-2 -40 C12 -14 22 16 44 46 C22 34 0 6 -8 -18 Z", fin, ' opacity=".85"')}${C(-28, -76, 5, "#1c1420")}${C(24, -80, 5, "#1c1420")}${C(-29, -78, 1.6, "#fff")}${C(23, -82, 1.6, "#fff")}${L("M-16 -99 C-22 -108 -30 -108 -34 -104 M2 -101 C6 -112 14 -112 18 -108", body[2], 2.4)}`, r);
+const knot = (x, y, s) => {
+  const cord = (d) => L(d, "#7a1420", 9) + L(d, "#d8362c", 6.5) + L(d, "#ff9a7a", 1.6, ' opacity=".7"');
+  return at(x, y, s, cord("M0 -70 V-44") + cord("M0 -44 L44 0 L0 44 L-44 0 Z M-22 -22 L22 22 M22 -22 L-22 22 M0 -44 C-24 -76 -48 -54 -22 -22 M0 -44 C24 -76 48 -54 22 -22 M44 0 C76 -24 76 24 44 0 M-44 0 C-76 -24 -76 24 -44 0 M-22 22 C-48 54 -24 76 0 44 M22 22 C48 54 24 76 0 44") + bloom(0, 0, 15, "sun") + C(0, 62, 7, "#3f9a8a") + R(-8, 70, 16, 9, GOLD, 2) + L(times(11, (i) => `M${n(-7.5 + i * 1.5)} 80 q${n((i - 5) * 0.5)} 24 ${n((i - 5) * 1.1)} ${52 - Math.abs(i - 5) * 1.6} `), "#d8322f", 2));
+};
+const coin = (x, y, r) => at(x, y, r / 20, C(0, 0, 20, GOLD, ' stroke="#8f6320" stroke-width="1.6"') + C(0, 0, 16, "none", ' stroke="#8f6320" stroke-width="1.4"') + R(-5, -5, 10, 10, "#5b3a1a") + L("M0 -14 v5 M0 9 v5 M-14 0 h5 M9 0 h5", "#8f6320", 2.4));
+
+export const lunarMore = {
+  dragon: () => {
+    const { body, art } = serpent([[88, 560], [120, 616], [206, 640], [312, 628], [408, 576], [434, 484], [366, 412], [248, 404], [128, 388], [66, 306], [86, 210], [164, 158], [250, 172], [306, 196]], 29);
+    const on = (t) => body[Math.round(t * (body.length - 1))];
+    const paw = (t, s, r, flip) => { const [x, y] = on(t); return claw(x, y, s, r, flip); };
+    return {
+      mat: "#f0dba4",
+      scene: [
+        sky([0, "#f7d08a"], [0.5, "#fbe6c0"], [1, "#f3c0a0"]) + C(270, 128, 74, rg([[0, "#f58a5a"], [0.7, "#e0503a"], [1, "#c8382f"]])) + fade(0.85, scroll(100, 90, 0.7, 1, "#c98a35", "#fff3dc") + scroll(320, 220, 0.7, -1, "#c98a35", "#fff3dc") + scroll(120, 256, 0.6, 1, "#c98a35", "#fff3dc")),
+        [[70, 400, 200, 200], [330, 400, 210, 180], [200, 400, 180, 130]].map(([x, b, w, h]) => peak(x, b, w, h, lg([[0, "#5f9a94"], [0.8, "#c0d8c4"], [1, "#e9e6cc"]]), lg([[0, "#33686b"], [0.8, "#94b8ac"], [1, "#d8dcc0"]]), "#2a5558")).join("") + fade(0.9, cloud(100, 382, 1, ["#fff6e6", "#f0d9b4"]) + cloud(300, 376, 1.1, ["#fff6e6", "#f0d9b4"], -1)),
+        P("M-5 440 C80 414 160 432 220 430 S350 414 405 424 V505 H-5 Z", lg([[0, "#5f8f7a"], [1, "#2f5a54"]])) + pagoda(324, 440, 0.44) + tree(60, 446, 0.6, "blue", false) + tree(94, 442, 0.44, "blue", false) + tree(268, 440, 0.44, "blue", false) + tree(376, 444, 0.5, "blue", false) + P("M-5 462 C90 446 200 466 405 452 V505 H-5 Z", lg([[0, "#a9d0c8"], [1, "#5f9a96"]])) + L(times(28, () => `M${n(rnd(0, 380))} ${n(rnd(468, 498))} q8 -3 ${n(rnd(14, 26))} 0 `), "#f3fbf6", 1.6),
+      ],
+      front: [
+        scroll(76, 636, 0.9, 1, GOLD, "#fff3dc") + scroll(424, 636, 0.9, -1, GOLD, "#fff3dc") + scroll(436, 330, 0.5, -1, GOLD, "#fff3dc") + scroll(60, 470, 0.5, 1, GOLD, "#fff3dc") + paw(0.33, 0.8, 20) + paw(0.6, 0.8, 40) + paw(0.74, 0.8, 130, -1) + paw(0.87, 0.74, 60) + art + [[90, 562, -128], [84, 560, -96], [80, 566, -150]].map(([x, y, a], i) => at(x, y, 0.62, P("M0 -10 C30 -30 60 -20 96 -34 C78 0 40 14 0 10 Z", ["#ffcf6a", "#3f9a7a", "#f0852d"][i], ' stroke="#7a1420" stroke-width="2"'), a)).join(""),
+        dragonHead(322, 206, 1.16, 8) + glow(414, 336, 62, "#ffd27a", 0.9) + flamePearl(414, 336) + bloom(66, 78, 20, "plum") + bloom(40, 100, 14, "pale") + bloom(434, 78, 20, "plum") + bloom(462, 100, 14, "pale") + rose(250, 646, 26, "red") + rose(214, 652, 18, "gold") + rose(286, 652, 18, "gold") + star(110, 62, 12) + star(390, 62, 12),
+      ],
+    };
+  },
+  lion: () => ({
+    mat: "#e3a93f",
+    scene: [
+      sky([0, "#3a1f52"], [0.45, "#a03a5a"], [0.8, "#f07a4a"], [1, "#fbc870"]) + stars(70, 160) + firework(110, 150, 46, ["#ffd98a", "#f2903c"], 22) + firework(300, 120, 50, ["#ffb0b8", "#f0605a"], 24),
+      [[20, 420, 110, 90], [380, 420, 110, 96]].map(([x, b, w, h]) => floor(x, b - h, w, h) + floor(x, b - h - 70, w * 0.84, 54) + roof(x, b - h - 6, w * 1.1, 24) + roof(x, b - h - 76, w * 0.92, 24)).join("") + R(118, 210, 14, 220, "#b92a2a") + R(268, 210, 14, 220, "#b92a2a") + R(104, 212, 192, 30, lg([[0, "#2f6f73"], [1, "#1a4549"]])) + R(168, 216, 64, 24, "#8a1f22", 2, ' stroke="#e9c873" stroke-width="2"') + ribbonText(200, 235, 19, "\u65b0\u6625", "#ffd97a", ' font-weight="700"') + roof(200, 204, 190, 34),
+      R(-5, 424, 410, 80, lg([[0, "#c0604a"], [1, "#6b2438"]])) + L("M-5 440 H405 M-5 462 H405 M60 424 V440 M140 424 V440 M260 424 V440 M340 424 V440 M20 440 V462 M100 440 V462 M300 440 V462 M380 440 V462", "#8f3a40", 1.8) + L("M20 110 Q200 170 380 110", "#5b1a1a", 2) + [[60, 134], [112, 146], [288, 146], [340, 134]].map(([x, y]) => lantern(x, y + 18, 0.26, y - 6)).join("") + times(60, () => at(rnd(0, 400), rnd(430, 498), 1, R(-4, -2, 8, 4, rnd(0, 1) < 0.6 ? "#e4402f" : "#ffd76a", 1), rnd(0, 180))),
+    ],
+    front: [
+      L("M20 26 Q250 60 480 26", "#5b1a1a", 5) + L("M20 26 Q250 60 480 26", GOLD, 2.4) + crackers(62, 34, 15) + crackers(438, 34, 15) + lionHead(250, 372, 1.06),
+      [[64, 616, -120], [92, 606, -80], [126, 618, -34], [50, 628, 190], [140, 630, 4]].map(([x, y, a], i) => plant(i % 2 ? "gold" : "green", x, y, 0.66, a) + plant(i % 2 ? "gold" : "green", 500 - x, y, 0.66, 180 - a)).join("") + rose(74, 608, 33, "red") + rose(118, 628, 21, "peach") + rose(426, 608, 33, "red") + rose(382, 628, 21, "peach") + mandarin(40, 636, 17) + mandarin(460, 636, 17) + ingot(176, 640, 0.8) + ingot(324, 640, 0.8) + mandarin(230, 640, 16) + mandarin(270, 640, 16) + mandarin(250, 616, 16) + star(250, 60, 14) + times(26, () => at(rnd(24, 476), rnd(300, 656), 1, R(-4, -2, 8, 4, rnd(0, 1) < 0.6 ? "#e4402f" : "#ffe9a0", 1), rnd(0, 180))),
+    ],
+  }),
+  carpes: () => {
+    const ring = [...arc(250, 262, 197, 197, 178, 224, 5), ...arc(250, 262, 197, 197, 2, -44, 5)];
+    return {
+      mat: "#9c2a26",
+      scene: [
+        R(0, 0, 400, 500, lg([[0, "#1f6470"], [0.5, "#2a8088"], [1, "#143f52"]])) + glow(200, 210, 200, "#a8e0d0", 0.55) + times(12, (i) => E(200, 220, 30 + i * 22, 24 + i * 19, "none", ` stroke="#d8f6ea" stroke-width="1.6" opacity="${n(0.6 - i * 0.045)}"`)) + times(30, () => { const x = rnd(10, 390), y = rnd(10, 490); return E(x, y, rnd(10, 26), rnd(5, 10), "#0f3344", ' opacity=".25"'); }),
+        fade(0.6, carp(80, 110, 0.4, 60, [["#ffffff", "#f0e6da", "#b9a08a"], "#e4572f", "#ffe9d6"]) + carp(330, 400, 0.4, -110, [["#f7c86a", "#f0a53a", "#a8641f"], "#fff0c8", "#ffe9b0"]) + carp(320, 96, 0.34, 150, [["#ffffff", "#f0e6da", "#b9a08a"], "#2a2434", "#e6e6f0"])) + times(26, () => C(rnd(20, 380), rnd(20, 480), rnd(1.4, 4), "#e6fbf6", ' opacity=".6"')),
+        lily(60, 60, 1.1, 20) + lily(350, 70, 0.9, 120) + lily(120, 40, 0.6, 200) + lily(46, 300, 0.8, 80) + lily(362, 290, 0.86, 10) + lily(70, 446, 1.2, 300) + lily(340, 450, 1.24, 230) + lily(200, 470, 0.8, 140) + lotus(56, 74, 0.5) + lotus(352, 82, 0.44, ["#ffffff", "#fbe6d8", "#d8a08a"]),
+      ],
+      front: [
+        carp(168, 330, 1.2, 4, [["#ffffff", "#fbeee0", "#b98a6a"], "#e4472f", "#ffe3d0"]) + carp(332, 372, 1.2, 184, [["#ffd27a", "#f7a83a", "#a85f1a"], "#e8602c", "#fff0c8"]),
+        lily(84, 610, 1.04, 30) + lily(416, 610, 1.04, 150) + lily(30, 640, 0.6, 200) + lily(470, 640, 0.6, 320) + lily(160, 640, 0.5, 250) + lily(340, 640, 0.5, 280) + lotus(88, 616, 1) + lotus(412, 616, 1) + lotus(150, 640, 0.5, ["#ffffff", "#fbe6d8", "#d8a08a"]) + lotus(350, 640, 0.5, ["#ffffff", "#fbe6d8", "#d8a08a"]) + knot(250, 96, 0.86) + garland(ring, { back: ["gold", "green"], mid: ["olive"], s: 0.5, spread: 30 }) + near(ring, 2, 0, (x, y, i) => bloom(x, y, 18, i % 4 ? "pale" : "plum", i * 20)) + coin(220, 644, 15) + coin(280, 644, 15) + coin(250, 652, 17) + star(74, 74, 13) + star(426, 74, 13),
+      ],
+    };
+  },
+};
+const flamePearl = (x, y) => at(x, y, 1, [[-34, "#e4402f"], [20, "#f0852d"], [74, "#e4402f"], [-88, "#f0852d"], [128, "#f0852d"], [182, "#e4402f"], [236, "#f0852d"]].map(([a, c]) => `<g transform="rotate(${a})">${P("M-12 -14 C-14 -30 4 -32 4 -46 C18 -34 18 -22 12 -12 Z", c)}</g>`).join("") + C(0, 0, 20, rg([[0, "#ffffff"], [0.6, "#f7e9d0"], [1, "#d8a98a"]], 0.35, 0.3, 0.8), ' stroke="#8f6320" stroke-width="1.6"') + L("M-9 -8 Q-4 -13 3 -13", "#fff", 4));

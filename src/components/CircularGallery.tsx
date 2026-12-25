@@ -2,7 +2,7 @@
 // Copyright (c) 2026 David Haz. MIT + Commons Clause, see CircularGallery.LICENSE.md
 // Changed here: no font or picture fetched from another site, "current" picks the card in the middle,
 // opening is left to the page when openOnClick is off, plain row of pictures without WebGL,
-// a gap that shrinks on narrow screens,
+// a gap that shrinks on narrow screens, pictures loaded only when they come near the screen,
 // and the wheel moves the page first when the page is taller than the screen.
 import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react';
 import './CircularGallery.css';
@@ -745,7 +745,6 @@ const CircularGallery = ({
       if (s.items !== lastItems) {
         lastItems = s.items;
         prune(s.items);
-        s.items.forEach(item => textureFor(item.image));
       }
       const idle = now - state.lastInput > 1800;
       const auto =
@@ -1063,7 +1062,6 @@ const CircularGallery = ({
     document.addEventListener('keydown', onAnyKey, true);
     document.addEventListener('pointerdown', onAnyPointer, true);
     lastItems = settingsRef.current.items;
-    lastItems.forEach(item => textureFor(item.image));
     resize();
 
     const slotFor = (index: number) => {
