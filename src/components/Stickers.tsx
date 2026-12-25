@@ -4,55 +4,83 @@ import type { Sticker } from "../../shared/api.ts";
 import { stickerName, stickerSrc } from "../data/stickers.ts";
 import { useLang, useStrings } from "../i18n/index.ts";
 
-const at = ({ x, y }: Sticker) => ({ "--x": x, "--y": y }) as CSSProperties;
+const at = ({ x, y, w, r }: Sticker) => ({ "--x": x, "--y": y, "--w": w, "--r": r }) as CSSProperties;
 
 // under the text, so that they never hide a word, however it wraps on the reader's screen
-export function Stickers({ items }: { items: Sticker[] }) {
+export function Stickers({ items, left = false }: { items: Sticker[]; left?: boolean }) {
+  const t = useStrings();
   const lang = useLang();
   return (
     <div className="stickers">
       {items.map((s, i) => {
-        const name = stickerName(s.id, lang);
-        return name && <img key={i} className="sticker" style={at(s)} src={stickerSrc(s.id)} alt={name} />;
+        if (s.left !== left) return null;
+        const name = s.photo ? t.look.photo : stickerName(s.id, lang);
+        return (
+          name && (
+            <img
+              key={i}
+              className={s.id === "photo" ? "sticker print" : "sticker"}
+              style={at(s)}
+              src={s.photo ?? stickerSrc(s.id)}
+              alt={name}
+              draggable={false}
+            />
+          )
+        );
       })}
     </div>
   );
 }
 
-// a whole sticker stays on the page
-const inside = (value: number, edge: number) => Math.round(Math.min(100 - edge, Math.max(edge, value)));
+// a whole sticker stays on the page, which is 5:7
+export function fit(s: Sticker): Sticker {
+  const w = Math.round(Math.max(12, Math.min(s.w, 92, 12_600 / s.r)));
+  const inside = (value: number, half: number) => Math.round(Math.min(100 - half, Math.max(half, value)));
+  return { ...s, w, x: inside(s.x, w / 2 + 2), y: inside(s.y, (w * s.r) / 280 + 1) };
+}
 
 // over the text: what the writer grabs
-export function StickerHandles({ items, onItems }: { items: Sticker[]; onItems: (items: Sticker[]) => void }) {
+export function StickerHandles({
+  items,
+  left = false,
+  onItems,
+}: {
+  items: Sticker[];
+  left?: boolean;
+  onItems: (items: Sticker[]) => void;
+}) {
   const t = useStrings();
   const lang = useLang();
   const layer = useRef<HTMLDivElement>(null);
-  const grip = useRef({ x: 0, y: 0 }); // from the pointer to the centre of the sticker
+  const grip = useRef<{ x: number; y: number; from: Sticker }>(undefined);
 
-  const place = (i: number, x: number, y: number) =>
-    onItems(items.map((s, k) => (k === i ? { ...s, x: inside(x, 13), y: inside(y, 9) } : s)));
+  const set = (i: number, next: Sticker) => onItems(items.map((s, k) => (k === i ? fit(next) : s)));
   const remove = (i: number) => onItems(items.filter((_, k) => k !== i));
 
-  function grab(e: PointerEvent<HTMLElement>) {
-    const box = e.currentTarget.getBoundingClientRect();
-    grip.current = { x: box.left + box.width / 2 - e.clientX, y: box.top + box.height / 2 - e.clientY };
+  function grab(e: PointerEvent<HTMLElement>, i: number) {
+    grip.current = { x: e.clientX, y: e.clientY, from: items[i]! };
     e.currentTarget.setPointerCapture(e.pointerId);
     e.currentTarget.focus(); // Safari does not do it by itself
   }
 
-  function drag(e: PointerEvent<HTMLElement>, i: number) {
-    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-    const { left, top, width } = layer.current!.getBoundingClientRect();
-    // the layer has no height: the page is 5:7
-    place(i, ((e.clientX + grip.current.x - left) / width) * 100, ((e.clientY + grip.current.y - top) / (width * 1.4)) * 100);
+  // from where it was grabbed: the left page leans, a position read on it would jump
+  function drag(e: PointerEvent<HTMLElement>, i: number, resize = false) {
+    if (!grip.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const { from } = grip.current;
+    const { width } = layer.current!.getBoundingClientRect();
+    const dx = ((e.clientX - grip.current.x) / width) * 100;
+    const dy = ((e.clientY - grip.current.y) / width) * 100;
+    set(i, resize ? { ...from, w: from.w + dx + dy } : { ...from, x: from.x + dx, y: from.y + dy / 1.4 });
   }
 
   function press(e: KeyboardEvent, i: number) {
     const s = items[i]!;
-    if (e.key === "ArrowLeft") place(i, s.x - 2, s.y);
-    else if (e.key === "ArrowRight") place(i, s.x + 2, s.y);
-    else if (e.key === "ArrowUp") place(i, s.x, s.y - 2);
-    else if (e.key === "ArrowDown") place(i, s.x, s.y + 2);
+    if (e.key === "ArrowLeft") set(i, { ...s, x: s.x - 2 });
+    else if (e.key === "ArrowRight") set(i, { ...s, x: s.x + 2 });
+    else if (e.key === "ArrowUp") set(i, { ...s, y: s.y - 2 });
+    else if (e.key === "ArrowDown") set(i, { ...s, y: s.y + 2 });
+    else if (e.key === "+" || e.key === "=") set(i, { ...s, w: s.w + 4 });
+    else if (e.key === "-") set(i, { ...s, w: s.w - 4 });
     else if (e.key === "Delete" || e.key === "Backspace") remove(i);
     else return;
     e.preventDefault();
@@ -61,14 +89,15 @@ export function StickerHandles({ items, onItems }: { items: Sticker[]; onItems: 
   return (
     <div className="stickers handles" ref={layer}>
       {items.map((s, i) => {
-        const name = stickerName(s.id, lang) ?? s.id;
+        if (s.left !== left) return null;
+        const name = s.photo ? t.look.photo : (stickerName(s.id, lang) ?? s.id);
         return (
           <div key={i} className="sticker" style={at(s)}>
             <button
               type="button"
               className="sticker-move"
               aria-label={t.look.move(name)}
-              onPointerDown={grab}
+              onPointerDown={(e) => grab(e, i)}
               onPointerMove={(e) => drag(e, i)}
               onKeyDown={(e) => press(e, i)}
             />
@@ -77,6 +106,18 @@ export function StickerHandles({ items, onItems }: { items: Sticker[]; onItems: 
                 <path d="m1 1 8 8M9 1 1 9" />
               </svg>
             </button>
+            {/* the keyboard has + and - */}
+            <span
+              className="sticker-size"
+              aria-hidden="true"
+              onMouseDown={(e) => e.preventDefault()} // keeps the focus, which shows this handle on a touch screen
+              onPointerDown={(e) => grab(e, i)}
+              onPointerMove={(e) => drag(e, i, true)}
+            >
+              <svg viewBox="0 0 10 10">
+                <path d="M1.5 1.5l7 7M1.5 4.5v-3h3M8.5 5.5v3h-3" />
+              </svg>
+            </span>
           </div>
         );
       })}

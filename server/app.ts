@@ -10,6 +10,7 @@ import {
   PAPERS,
   PLAIN,
   PRIVACY_VERSION,
+  STUCK,
   type Credentials,
   type Lang,
   type LetterDraft,
@@ -19,7 +20,7 @@ import {
 import { checkPassword, createSessions, DUMMY_HASH, hashPassword } from "./auth.ts";
 import type { Captcha } from "./captcha.ts";
 import { openDb } from "./db.ts";
-import { Fail, readJson, send, sendError } from "./http.ts";
+import { Fail, MAX_BODY, readJson, send, sendError } from "./http.ts";
 import type { Mailer } from "./mail.ts";
 import { clientIp, createLimiter } from "./rate.ts";
 import { serveStatic } from "./static.ts";
@@ -46,8 +47,19 @@ const DAY = 24 * HOUR;
 const MAILS_PER_ADDRESS = 6;
 const MAILS_PER_DAY = 250;
 const LETTER_COLUMNS = "title, body, signature, cover, look, created_at AS createdAt";
-// PLAIN completes the letters sent before a choice existed
-const withLook = (row: Record<string, unknown>) => ({ ...row, look: { ...PLAIN, ...JSON.parse(row.look as string) } });
+// photos travel in base64: 4 characters for 3 bytes
+const LETTER_BODY = MAX_BODY + LIMITS.photos * (Math.ceil(LIMITS.photo / 3) * 4 + 100);
+
+// PLAIN and STUCK complete the letters sent before a choice existed. a stored photo is only its number
+function withLook(token: string, row: Record<string, unknown>) {
+  const look: Look = { ...PLAIN, ...JSON.parse(row.look as string) };
+  const stickers = look.stickers.map((s) => ({
+    ...STUCK,
+    ...s,
+    ...(s.photo !== undefined && { photo: `/api/letters/${token}/photos/${s.photo}` }),
+  }));
+  return { ...row, look: { ...look, stickers } };
+}
 
 function field(input: unknown, key: string) {
   const value = (input as Record<string, unknown> | null)?.[key];
@@ -73,13 +85,37 @@ function choice<T extends string>(list: readonly T[], value: string): T {
   return value as T;
 }
 
-const percent = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 100;
+const whole = (value: unknown, min: number, max: number): value is number =>
+  Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 
 function sticker(input: unknown): Sticker {
   const id = field(input, "id");
-  const { x, y } = input as Record<string, unknown>;
-  if (!/^[\w-]{1,20}$/.test(id) || !percent(x) || !percent(y)) throw new Fail("invalid_input");
-  return { id, x, y };
+  const { x, y, w, r, left, photo }: Record<string, unknown> = { ...STUCK, ...(input as object) };
+  if (
+    !/^[\w-]{1,20}$/.test(id) ||
+    !whole(x, 0, 100) ||
+    !whole(y, 0, 100) ||
+    !whole(w, 5, 100) ||
+    !whole(r, 10, 1000) ||
+    typeof left !== "boolean" ||
+    (photo !== undefined && typeof photo !== "string")
+  ) {
+    throw new Fail("invalid_input");
+  }
+  return { id, x, y, w, r, left, photo };
+}
+
+// the type is read in the bytes, whatever the sender says: this site serves them
+const PICTURES = { jpeg: /^\xff\xd8\xff/, png: /^\x89PNG\r\n\x1a\n/, webp: /^RIFF[^]{4}WEBP/ };
+
+function picture(url: string) {
+  const base64 = /^data:image\/\w+;base64,([A-Za-z0-9+/]+={0,2})$/.exec(url)?.[1];
+  const data = Buffer.from(base64 ?? "", "base64");
+  const head = data.toString("latin1", 0, 12);
+  const type = Object.entries(PICTURES).find(([, start]) => start.test(head))?.[0];
+  if (!type) throw new Fail("invalid_input");
+  if (data.length > LIMITS.photo) throw new Fail("too_large");
+  return { type, data };
 }
 
 function look(input: unknown): Look {
@@ -87,9 +123,18 @@ function look(input: unknown): Look {
   const ink = choice(INKS, field(input, "ink"));
   const paper = choice(PAPERS, field(input, "paper"));
   const opening = choice(OPENINGS, field(input, "opening"));
-  const { stickers } = input as Record<string, unknown>;
-  if (!Array.isArray(stickers) || stickers.length > LIMITS.stickers) throw new Fail("invalid_input");
-  return { font, ink, paper, stickers: stickers.map(sticker), opening };
+  const { stickers: list } = input as Record<string, unknown>;
+  if (!Array.isArray(list) || list.length > 2 * LIMITS.stickers) throw new Fail("invalid_input");
+  const stickers = list.map(sticker);
+  const left = stickers.filter((s) => s.left).length;
+  if (
+    left > LIMITS.stickers ||
+    stickers.length - left > LIMITS.stickers ||
+    stickers.filter((s) => s.photo !== undefined).length > LIMITS.photos
+  ) {
+    throw new Fail("invalid_input");
+  }
+  return { font, ink, paper, stickers, opening };
 }
 
 function draft(input: unknown): LetterDraft {
@@ -177,6 +222,34 @@ export function createApp({ dbPath, distDir, dev = false, trustCf = false, captc
     const hash = (row?.pass as Uint8Array) ?? DUMMY_HASH;
     if (!(await checkPassword(password, hash))) throw new Fail("invalid_credentials");
     return hash;
+  }
+
+  // all or nothing: a letter never goes without its photos
+  function saveLetter(userId: number, { title, body, signature, cover, look }: LetterDraft) {
+    const photos: ReturnType<typeof picture>[] = [];
+    const stickers = look.stickers.map((s) =>
+      s.photo === undefined ? s : { ...s, photo: String(photos.push(picture(s.photo)) - 1) },
+    );
+    const owned = db
+      .prepare("SELECT COUNT(*) AS n FROM photos JOIN letters ON letters.id = letter_id WHERE user_id = ?")
+      .get(userId);
+    if (photos.length && (owned!.n as number) + photos.length > LIMITS.photosPerUser) throw new Fail("photo_quota");
+    const token = randomBytes(16).toString("base64url");
+    db.exec("BEGIN");
+    try {
+      const { id } = db
+        .prepare(
+          "INSERT INTO letters (token, user_id, title, body, signature, cover, look, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+        )
+        .get(token, userId, title, body, signature, cover, JSON.stringify({ ...look, stickers }), Date.now())!;
+      const add = db.prepare("INSERT INTO photos (letter_id, n, type, data) VALUES (?, ?, ?, ?)");
+      photos.forEach(({ type, data }, n) => add.run(id, n, type, data));
+      db.exec("COMMIT");
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
+    }
+    return token;
   }
 
   async function requireHuman(input: unknown) {
@@ -294,33 +367,41 @@ export function createApp({ dbPath, distDir, dev = false, trustCf = false, captc
         return send(res, 200, { user: user ? { email: user.email, verified: isVerified(user) } : null });
       }
       case "POST /api/letters": {
-        const input = await readJson(req);
+        // before reading too: only a confirmed account may send a body this large
+        if (!isVerified(requireUser(req))) throw new Fail("unverified");
+        limit(`letter ${ip}`, 30, HOUR);
+        const input = await readJson(req, LETTER_BODY);
         const user = requireUser(req);
         if (!isVerified(user)) throw new Fail("unverified");
-        limit(`letter ${ip}`, 30, HOUR);
         const letter = draft(input);
         const count = db.prepare("SELECT COUNT(*) AS n FROM letters WHERE user_id = ?").get(user.id);
         if ((count!.n as number) >= LIMITS.lettersPerUser) throw new Fail("quota");
-        const token = randomBytes(16).toString("base64url");
-        db.prepare(
-          "INSERT INTO letters (token, user_id, title, body, signature, cover, look, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        ).run(token, user.id, letter.title, letter.body, letter.signature, letter.cover, JSON.stringify(letter.look), Date.now());
-        return send(res, 201, { token });
+        return send(res, 201, { token: saveLetter(user.id, letter) });
       }
       case "GET /api/letters": {
         const user = requireUser(req);
         const letters = db
           .prepare(`SELECT token, ${LETTER_COLUMNS} FROM letters WHERE user_id = ? ORDER BY created_at DESC, id DESC`)
           .all(user.id);
-        return send(res, 200, letters.map(withLook));
+        return send(res, 200, letters.map((letter) => withLook(letter.token as string, letter)));
       }
     }
 
+    const photo = /^\/api\/letters\/([\w-]+)\/photos\/(\d{1,2})$/.exec(path);
+    if (photo && method === "GET") {
+      const row = db
+        .prepare("SELECT type, data FROM photos JOIN letters ON letters.id = letter_id WHERE token = ? AND n = ?")
+        .get(photo[1]!, Number(photo[2]));
+      if (!row) throw new Fail("not_found");
+      const data = row.data as Uint8Array;
+      res.writeHead(200, { "Content-Type": `image/${row.type}`, "Content-Length": data.length });
+      return void res.end(data);
+    }
     const token = /^\/api\/letters\/([\w-]+)$/.exec(path)?.[1];
     if (token && method === "GET") {
       const letter = db.prepare(`SELECT ${LETTER_COLUMNS} FROM letters WHERE token = ?`).get(token);
       if (!letter) throw new Fail("not_found");
-      return send(res, 200, withLook(letter));
+      return send(res, 200, withLook(token, letter));
     }
     if (token && method === "DELETE") {
       const user = requireUser(req);
@@ -348,7 +429,8 @@ export function createApp({ dbPath, distDir, dev = false, trustCf = false, captc
   }
 
   const server = createServer(
-    { headersTimeout: 10_000, requestTimeout: 15_000, connectionsCheckingInterval: 5_000 },
+    // time for a letter full of photos on a slow phone
+    { headersTimeout: 10_000, requestTimeout: 60_000, connectionsCheckingInterval: 5_000 },
     (req, res) => {
       handle(req, res).catch((err: unknown) => {
         if (err instanceof Fail) return sendError(res, err.code);

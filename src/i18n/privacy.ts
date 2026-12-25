@@ -34,7 +34,7 @@ export const privacy: Record<Lang, Policy> = {
         list: [
           ["Adresse e-mail", "Créer votre compte, vous connecter, vérifier l'adresse. Base légale : exécution du service que vous demandez. Conservée jusqu'à la suppression du compte, puis dans nos sauvegardes jusqu'à leur remplacement. Un compte dont l'adresse n'est jamais confirmée est effacé après 24 heures environ."],
           ["Mot de passe", "Vous connecter. Nous n'en gardons qu'une empreinte, jamais le mot de passe lui-même. Même base légale et même durée que l'adresse."],
-          ["Lettres (titre, texte, signature, couverture, mise en page, date)", "Les montrer aux personnes qui ont le lien. Base légale : exécution du service. Conservées jusqu'à ce que vous supprimiez la lettre ou le compte, puis dans nos sauvegardes jusqu'à leur remplacement."],
+          ["Lettres (titre, texte, signature, couverture, mise en page, photos, date)", "Les montrer aux personnes qui ont le lien. Les photos sont réduites sur votre appareil avant l'envoi, sans les informations cachées du fichier (lieu, date, appareil). Base légale : exécution du service. Conservées jusqu'à ce que vous supprimiez la lettre ou le compte, puis dans nos sauvegardes jusqu'à leur remplacement."],
           ["Adresse IP", "Limiter les tentatives et protéger le site. Base légale : intérêt légitime. Gardée en mémoire environ une heure, jamais enregistrée dans notre base."],
           ["Acceptation de cette page", "La version acceptée et la date, pour pouvoir le prouver. Base légale : intérêt légitime. Conservées jusqu'à la suppression du compte."],
         ],
@@ -42,7 +42,7 @@ export const privacy: Record<Lang, Policy> = {
       {
         title: "Qui les reçoit",
         list: [
-          ["Personnes qui ont le lien", "Toute personne qui possède le lien d'une lettre peut la lire. Évitez d'y écrire des informations sensibles, sur vous ou sur d'autres."],
+          ["Personnes qui ont le lien", "Toute personne qui possède le lien d'une lettre peut la lire et voir ses photos. Évitez d'y mettre des informations sensibles, sur vous ou sur d'autres, et demandez leur accord aux personnes photographiées."],
           ["Brevo (France)", "Envoie l'e-mail qui contient le code : reçoit votre adresse."],
           ["Cloudflare (États-Unis)", "Protège le site et vérifie, à l'inscription, que vous n'êtes pas un robot : reçoit votre adresse IP et des informations techniques sur votre navigateur. Tout le trafic du site passe par ses serveurs, y compris ce que vous saisissez et vos lettres. Des données peuvent être transférées hors de l'Union européenne, avec les garanties prévues par le contrat de Cloudflare."],
           ["Hébergeur", l.host],
@@ -96,7 +96,7 @@ export const privacy: Record<Lang, Policy> = {
         list: [
           ["Email address", "To create your account, log you in and verify the address. Legal basis: performance of the service you ask for. Kept until the account is deleted, then in our backups until they are replaced. An account whose address is never confirmed is erased after about 24 hours."],
           ["Password", "To log you in. We only keep a fingerprint (hash) of it, never the password itself. Same legal basis and duration as the address."],
-          ["Letters (title, text, signature, cover, layout, date)", "To show them to the people who have the link. Legal basis: performance of the service. Kept until you delete the letter or the account, then in our backups until they are replaced."],
+          ["Letters (title, text, signature, cover, layout, photos, date)", "To show them to the people who have the link. Photos are made smaller on your device before being sent, without the hidden information of the file (place, date, camera). Legal basis: performance of the service. Kept until you delete the letter or the account, then in our backups until they are replaced."],
           ["IP address", "To limit attempts and protect the site. Legal basis: legitimate interest. Kept in memory for about an hour, never stored in our database."],
           ["Acceptance of this page", "The version accepted and the date, so that we can prove it. Legal basis: legitimate interest. Kept until the account is deleted."],
         ],
@@ -104,7 +104,7 @@ export const privacy: Record<Lang, Policy> = {
       {
         title: "Who receives it",
         list: [
-          ["People who have the link", "Anyone who has the link to a letter can read it. Avoid writing sensitive information in it, about you or others."],
+          ["People who have the link", "Anyone who has the link to a letter can read it and see its photos. Avoid putting sensitive information in it, about you or others, and ask the people photographed for their agreement."],
           ["Brevo (France)", "Sends the email that contains the code: receives your address."],
           ["Cloudflare (United States)", "Protects the site and checks, at sign-up, that you are not a bot: receives your IP address and technical information about your browser. All traffic of the site goes through its servers, including what you type and your letters. Data may be transferred outside the European Union, with the safeguards set out in Cloudflare's contract."],
           ["Host", l.host],
@@ -156,7 +156,7 @@ export const privacy: Record<Lang, Policy> = {
         list: [
           ["邮箱地址", "用于创建账户、登录和验证邮箱。法律依据：履行您所请求的服务。保存至账户删除为止，此后在备份中保留至备份被替换。从未验证邮箱的账户将在约 24 小时后删除。"],
           ["密码", "用于登录。我们只保存其哈希值，绝不保存密码本身。法律依据和保存期限与邮箱地址相同。"],
-          ["信件（标题、正文、署名、封面、版式、日期）", "用于向持有链接的人展示。法律依据：履行服务。保存至您删除该信件或账户为止，此后在备份中保留至备份被替换。"],
+          ["信件（标题、正文、署名、封面、版式、照片、日期）", "用于向持有链接的人展示。照片在发送前会在您的设备上缩小，并去除文件中的隐藏信息（地点、日期、相机）。法律依据：履行服务。保存至您删除该信件或账户为止，此后在备份中保留至备份被替换。"],
           ["IP 地址", "用于限制尝试次数和保护网站。法律依据：合法利益。仅在内存中保留约一小时，从不写入我们的数据库。"],
           ["对本页的接受记录", "所接受的版本和日期，用于留存证明。法律依据：合法利益。保存至账户删除为止。"],
         ],
@@ -164,7 +164,7 @@ export const privacy: Record<Lang, Policy> = {
       {
         title: "谁会接收这些数据",
         list: [
-          ["持有链接的人", "任何持有信件链接的人都能阅读该信件。请勿在信中写入您或他人的敏感信息。"],
+          ["持有链接的人", "任何持有信件链接的人都能阅读该信件并查看其中的照片。请勿在信中放入您或他人的敏感信息，使用他人照片前请征得其同意。"],
           ["Brevo（法国）", "发送含验证码的邮件：会收到您的邮箱地址。"],
           ["Cloudflare（美国）", "保护网站，并在注册时确认您不是机器人：会收到您的 IP 地址和浏览器技术信息。本站所有流量都经过其服务器，包括您输入的内容和信件。数据可能被传输至欧盟以外，并受 Cloudflare 合同所规定的保障措施约束。"],
           ["托管服务商", l.host],

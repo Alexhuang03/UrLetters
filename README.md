@@ -76,7 +76,8 @@ Les identifiants autorisés (`FONTS`, `INKS`, `PAPERS`, `OPENINGS`) sont dans `s
 
 - **Polices** : elles sont servies par votre site, jamais par un autre, donc la lettre a le même aspect sur tous les appareils. Ce sont des polices libres (licence OFL) des paquets [Fontsource](https://fontsource.org), chargées par `src/fonts.ts` et choisies dans `src/styles.css` : Gelasio et Noto Serif SC, Patrick Hand et LXGW WenKai, Dancing Script et Zhi Mang Xing, Courier Prime et ZCOOL XiaoWei, Nunito et ZCOOL KuaiLe, Noto Sans SC. Un lecteur ne télécharge que la police de sa lettre et, pour le chinois, que les morceaux utiles. Leurs licences sont publiées avec le site, dans `fonts.LICENSE.txt`.
 - **Couleurs** : chaque encre a une version claire (`--chalk`) pour la feuille « Nuit étoilée ».
-- **Autocollants** : 12 au plus par lettre, placés sous le texte pour ne jamais cacher un mot. Pour en ajouter un, déposez une image carrée dans `public/art/stickers/<id>.webp` et nommez-la dans `src/data/stickers.ts`. Ceux fournis se refont avec `node tools/art/stickers.mjs`.
+- **Autocollants** : 12 au plus par page, à gauche et à droite, à déplacer et à agrandir. Sur la page écrite, ils passent sous le texte pour ne jamais cacher un mot. Pour en ajouter un, déposez une image carrée dans `public/art/stickers/<id>.webp` et nommez-la dans `src/data/stickers.ts`. Ceux fournis se refont avec `node tools/art/stickers.mjs`.
+- **Photos** : 6 au plus par lettre, sur la page de gauche seulement, car le texte serait illisible par-dessus. Le navigateur les réduit avant l'envoi (200 Ko au plus chacune) et retire les informations cachées du fichier (lieu, date, appareil). Une image à fond transparent est collée telle quelle, une autre reçoit un bord blanc. Code : `src/photo.ts`. Les limites sont dans `LIMITS` (`shared/api.ts`).
 - **Ouverture** : ce que le destinataire ouvre pour faire sortir la carte (enveloppe, cadeau, boîte aux lettres, rideaux, bouteille à la mer, ou aucune). Un premier clic fait sortir la carte, un second l'ouvre. Code : `src/components/Opening.tsx`, mouvements : `Opening.css`. Les dessins de `public/art/openings/` se refont avec `node tools/art/openings.mjs`. Une lettre envoyée avant ce choix arrive dans une enveloppe. Si l'appareil demande moins d'animations, la carte apparaît tout de suite.
 
 ## Galerie de l'accueil
@@ -130,7 +131,7 @@ npm start
 | --- | --- | --- |
 | `HOST` | `127.0.0.1` | adresse d'écoute |
 | `PORT` | `8787` | port |
-| `DB_PATH` | `data/urletters.db` | base de données, à placer hors du dossier du code et à sauvegarder |
+| `DB_PATH` | `data/urletters.db` | base de données, photos comprises (jusqu'à 40 Mo par compte), à placer hors du dossier du code et à sauvegarder |
 | `TRUST_CF` | vide | `1` pour lire l'adresse du visiteur dans l'en-tête de Cloudflare |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | vide | anti-robot à l'inscription ; sans elles, il est désactivé |
 | `BREVO_API_KEY`, `MAIL_FROM` | vide | envoi du code de vérification ; sans elles, les adresses ne sont pas vérifiées |
@@ -153,6 +154,8 @@ cloudflared tunnel --url http://127.0.0.1:8787 run urletters
 - Activer « Always Use HTTPS » et ajouter une règle de limitation sur `/api/login` et `/api/signup`.
 - Désactiver Rocket Loader, l'obfuscation des e-mails et Web Analytics.
 - Aucune règle « Cache Everything » sur `/api/`.
+
+Une lettre avec six photos pèse jusqu'à 1,7 Mo. Si un serveur nginx est placé devant l'application, ajoutez-y `client_max_body_size 2m;` (sa limite d'origine est de 1 Mo).
 
 Sans tunnel : n'autoriser que les adresses de Cloudflare sur le pare-feu, utiliser SSL « Full (strict) » (jamais « Flexible »), et transmettre l'en-tête `Host` d'origine. Dans tous les cas, ne pas journaliser les chemins `/l/…` et `/api/letters/…`, qui contiennent les liens secrets.
 

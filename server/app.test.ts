@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test, type TestContext } from "node:test";
-import { PLAIN, PRIVACY_VERSION } from "../shared/api.ts";
+import { LIMITS, PLAIN, PRIVACY_VERSION } from "../shared/api.ts";
 import { createApp, type Options } from "./app.ts";
 import { turnstile } from "./captcha.ts";
 import { brevo } from "./mail.ts";
@@ -20,8 +20,14 @@ const LETTER = {
   body: "Dear you,\n\nSee you soon.",
   signature: "A.",
   cover: "collines",
-  look: { font: "hand", ink: "blue", paper: "kraft", stickers: [{ id: "cat", x: 20, y: 80 }], opening: "gift" },
+  look: { font: "hand", ink: "blue", paper: "kraft", stickers: [{ id: "cat", x: 20, y: 80, w: 22, r: 100, left: false }], opening: "gift" },
 };
+const url = (type: string, data: Buffer) => `data:image/${type};base64,${data.toString("base64")}`;
+const WEBP = Buffer.from("RIFF\0\0\0\0WEBPVP8 pixels");
+const withPhotos = (...photos: unknown[]) => ({
+  ...LETTER,
+  look: { ...LETTER.look, stickers: photos.map((photo) => ({ id: "photo", x: 50, y: 50, w: 60, r: 75, left: true, photo })) },
+});
 
 async function start(t: TestContext, options: Partial<Options> = {}) {
   const dir = mkdtempSync(join(tmpdir(), "urletters-"));
@@ -265,7 +271,9 @@ test("the longest allowed letter fits under the body cap", async (t) => {
   const { client } = await start(t);
   const api = client();
   await api("POST", "/api/signup", ALICE);
-  const look = { font: "script", ink: "purple", paper: "parchment", stickers: Array(12).fill({ id: "x".repeat(20), x: 100, y: 100 }), opening: "envelope" };
+  const look = { font: "script", ink: "purple", paper: "parchment", stickers: [true, false].flatMap((left) => Array(12).fill({ id: "x".repeat(20), x: 100, y: 100, w: 100, r: 1000, left })), opening: "envelope" };
+  const photo = url("webp", Buffer.concat([WEBP, Buffer.alloc(LIMITS.photo - WEBP.length)]));
+  look.stickers.splice(0, LIMITS.photos, ...look.stickers.slice(0, LIMITS.photos).map((s) => ({ ...s, photo })));
   // control characters are the worst case once JSON-escaped
   const worst = { title: "é".repeat(80), body: `a${"\u0001".repeat(4999)}`, signature: "é".repeat(60), cover: "x".repeat(40), look };
   assert.equal((await api("POST", "/api/letters", worst)).status, 201);
@@ -325,6 +333,29 @@ test("invalid input", async (t) => {
     assert.equal((await api("POST", "/api/letters", input)).status, 400, JSON.stringify(input).slice(0, 80));
   }
   assert.equal((await api("GET", "/api/unknown")).status, 404);
+});
+
+test("invalid stickers and photos", async (t) => {
+  const { client, sql } = await start(t);
+  const api = client();
+  await api("POST", "/api/signup", ALICE);
+  const letters = [
+    { ...LETTER, look: { ...LETTER.look, stickers: [{ id: "cat", x: 1, y: 1, w: 101 }] } },
+    { ...LETTER, look: { ...LETTER.look, stickers: [{ id: "cat", x: 1, y: 1, r: "100" }] } },
+    { ...LETTER, look: { ...LETTER.look, stickers: [{ id: "cat", x: 1, y: 1, left: 1 }] } },
+    { ...LETTER, look: { ...LETTER.look, stickers: Array(13).fill({ id: "cat", x: 1, y: 1, left: true }) } },
+    withPhotos(...Array(LIMITS.photos + 1).fill(url("webp", WEBP))),
+    withPhotos(5),
+    withPhotos("https://evil.test/a.webp"),
+    withPhotos("0"),
+    withPhotos(url("webp", Buffer.from("<svg onload=alert(1)>"))),
+    withPhotos(`${url("webp", WEBP)}" onerror="`),
+  ];
+  for (const input of letters) {
+    const res = await api("POST", "/api/letters", input);
+    assert.deepEqual([res.status, res.body], [400, { error: "invalid_input" }], JSON.stringify(input.look.stickers[0]));
+  }
+  assert.equal(sql("SELECT * FROM letters").length, 0);
 });
 
 test("login is rate limited per IP and email", async (t) => {
@@ -507,6 +538,63 @@ test("a database without covers and looks is upgraded", async (t) => {
   assert.deepEqual(JSON.parse(letter.look as string), PLAIN);
 });
 
+test("photos are kept with their letter, and go with it", async (t) => {
+  const { client, sql } = await start(t);
+  const api = client();
+  await api("POST", "/api/signup", ALICE);
+  // the type comes from the bytes, not from the sender
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  const { token } = (await api("POST", "/api/letters", withPhotos(url("webp", WEBP), url("html", jpeg)))).body;
+
+  const { look } = (await client()("GET", `/api/letters/${token}`)).body;
+  const paths = look.stickers.map((s: { photo: string }) => s.photo);
+  assert.deepEqual(paths, [0, 1].map((n) => `/api/letters/${token}/photos/${n}`));
+  assert.deepEqual((await api("GET", "/api/letters")).body[0].look, look);
+
+  const first = await client()("GET", paths[0]);
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get("content-type"), "image/webp");
+  assert.equal(first.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(first.headers.get("cache-control"), "no-store");
+  assert.equal(first.body, WEBP.toString());
+  assert.equal((await client()("GET", paths[1])).headers.get("content-type"), "image/jpeg");
+  for (const path of [`/api/letters/${token}/photos/2`, `/api/letters/${"x".repeat(22)}/photos/0`, `/api/letters/${token}/photos/-1`]) {
+    assert.equal((await client()("GET", path)).status, 404);
+  }
+
+  await api("DELETE", `/api/letters/${token}`);
+  assert.equal((await client()("GET", paths[0])).status, 404);
+  await api("POST", "/api/letters", withPhotos(url("webp", WEBP)));
+  assert.equal(sql("SELECT * FROM photos").length, 1);
+  await api("POST", "/api/account/delete", { password: PASSWORD });
+  assert.equal(sql("SELECT * FROM photos").length, 0);
+});
+
+test("a photo too large or past the quota is refused, and leaves nothing behind", async (t) => {
+  const { client, sql } = await start(t);
+  const api = client();
+  await api("POST", "/api/signup", ALICE);
+  const large = await api("POST", "/api/letters", withPhotos(url("webp", Buffer.concat([WEBP, Buffer.alloc(LIMITS.photo)]))));
+  assert.equal(large.status, 413);
+  assert.deepEqual(large.body, { error: "too_large" });
+  assert.equal(sql("SELECT * FROM letters").length, 0);
+
+  await api("POST", "/api/letters", withPhotos(url("webp", WEBP)));
+  sql(`WITH RECURSIVE k(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM k WHERE n < ${LIMITS.photosPerUser - 1})
+       INSERT INTO photos SELECT id, n, 'webp', x'00' FROM letters, k`);
+  const full = await api("POST", "/api/letters", withPhotos(url("webp", WEBP)));
+  assert.equal(full.status, 409);
+  assert.deepEqual(full.body, { error: "photo_quota" });
+  assert.equal((await api("POST", "/api/letters", LETTER)).status, 201);
+});
+
+test("only a signed-in account may send a large body", async (t) => {
+  const { client } = await start(t);
+  const letter = withPhotos(...Array(3).fill(url("webp", Buffer.concat([WEBP, Buffer.alloc(100_000)]))));
+  assert.equal((await client()("POST", "/api/letters", letter)).status, 401);
+  assert.equal((await client()("POST", "/api/login", { ...ALICE, letter })).status, 413);
+});
+
 test("a letter sent before the openings gets the usual one", async (t) => {
   const { client, sql } = await start(t);
   const api = client();
@@ -515,7 +603,8 @@ test("a letter sent before the openings gets the usual one", async (t) => {
   assert.equal((await api("GET", `/api/letters/${token}`)).body.look.opening, "gift");
 
   const { opening, ...old } = LETTER.look;
-  sql(`UPDATE letters SET look = '${JSON.stringify(old)}'`);
+  // nor a size or a side for its stickers
+  sql(`UPDATE letters SET look = '${JSON.stringify({ ...old, stickers: [{ id: "cat", x: 20, y: 80 }] })}'`);
   assert.deepEqual((await api("GET", `/api/letters/${token}`)).body.look, { ...old, opening: PLAIN.opening });
 });
 

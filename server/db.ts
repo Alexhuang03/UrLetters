@@ -41,6 +41,13 @@ export function openDb(path: string) {
       signature TEXT NOT NULL,
       created_at INTEGER NOT NULL
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS photos (
+      letter_id INTEGER NOT NULL REFERENCES letters(id) ON DELETE CASCADE,
+      n INTEGER NOT NULL,
+      type TEXT NOT NULL,
+      data BLOB NOT NULL,
+      PRIMARY KEY (letter_id, n)
+    ) STRICT;
     CREATE INDEX IF NOT EXISTS letters_user ON letters(user_id);
     CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
   `);

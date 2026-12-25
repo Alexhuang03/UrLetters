@@ -30,18 +30,34 @@ export function LetterSheet({ title, body, signature, createdAt }: Content) {
 
 /* A folded card: the cover is hinged on the left edge of the inside page.
    Tilt is written straight to CSS variables, so the pointer causes no render.
-   `cover` is a drawing id. `children` replaces the written page: the editor's fields. */
+   `cover` is a drawing id. `children` replaces the written page: the editor's fields.
+   `left` lies on the page facing it. A narrow screen shows one page at a time: `turned` is the left one. */
 export function LetterCard({
   cover: drawingId,
   look = PLAIN,
   hint,
   children,
+  left,
+  turned,
+  onTurn,
   ...letter
-}: Content & { cover?: string; look?: Look; hint?: string; children?: ReactNode }) {
+}: Content & {
+  cover?: string;
+  look?: Look;
+  hint?: string;
+  children?: ReactNode;
+  left?: ReactNode;
+  turned?: boolean;
+  onTurn?: (turned: boolean) => void;
+}) {
   const t = useStrings();
   const lang = useLang();
   const [open, setOpen] = useState(false);
   const [still, setStill] = useState(false);
+  const [own, setOwn] = useState(false);
+  const turn = onTurn ?? setOwn;
+  const isLeft = turned ?? own;
+  const twoPages = left !== undefined || look.stickers.some((s) => s.left);
   const tilt = useRef<HTMLDivElement>(null);
   const cover = useRef<HTMLButtonElement>(null);
   const inside = useRef<HTMLElement>(null);
@@ -65,6 +81,7 @@ export function LetterCard({
   // focus follows the card, once the target is no longer inert
   function toggle(next: boolean) {
     rest();
+    turn(false);
     flushSync(() => setOpen(next));
     (next ? inside : cover).current?.focus({ preventScroll: true });
   }
@@ -88,6 +105,7 @@ export function LetterCard({
     <div
       className="card3d"
       data-open={open || undefined}
+      data-turned={(open && isLeft) || undefined}
       data-still={still || undefined}
       data-font={look.font}
       data-ink={look.ink}
@@ -141,7 +159,12 @@ export function LetterCard({
               )}
               <span className="card3d-hint">{hint ?? (children ? t.card.openCard : t.card.openLetter)}</span>
             </button>
-            <div className="card3d-back paper" />
+            <section className="card3d-back paper" aria-label={twoPages ? t.card.left : undefined} inert={!open}>
+              <div className="sheet">
+                <Stickers items={look.stickers} left />
+                {left}
+              </div>
+            </section>
           </div>
         </div>
       </div>
@@ -151,9 +174,16 @@ export function LetterCard({
             {still ? t.card.play : t.card.pause}
           </button>
         )}
-        <button type="button" className="card3d-fold" onClick={() => toggle(false)}>
-          {t.card.fold}
-        </button>
+        <div className="card3d-fold">
+          {twoPages && (
+            <button type="button" className="card3d-turn" onClick={() => turn(!isLeft)}>
+              {isLeft ? t.card.seeRight : t.card.seeLeft}
+            </button>
+          )}
+          <button type="button" onClick={() => toggle(false)}>
+            {t.card.fold}
+          </button>
+        </div>
       </div>
     </div>
   );

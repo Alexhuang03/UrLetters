@@ -17,7 +17,7 @@ export function Privacy() {
   return (
     <article className="policy">
       <h1>{policy.title}</h1>
-      <p className="hint">{policy.version(formatDate(Date.parse(`${PRIVACY_VERSION}T12:00`), lang))}</p>
+      <p className="hint">{policy.version(formatDate(Date.parse(`${PRIVACY_VERSION.slice(0, 10)}T12:00`), lang))}</p>
       {!complete && <p className="error">{policy.incomplete}</p>}
       {sections.map(({ title, text, list }) => (
         <section key={title}>

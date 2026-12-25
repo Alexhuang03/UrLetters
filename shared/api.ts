@@ -12,6 +12,7 @@
 // POST   /api/letters         LetterDraft  -> 201 { token }      (session)
 // GET    /api/letters                      -> 200 OwnLetter[]    (session, newest first)
 // GET    /api/letters/:token               -> 200 Letter         (public)
+// GET    /api/letters/:token/photos/:n      -> 200 the picture    (public)
 // DELETE /api/letters/:token               -> 204                (session, owner)
 //
 // Errors: { error: ErrorCode } with a matching HTTP status.
@@ -20,7 +21,8 @@ export const LANGS = ["fr", "en", "zh"] as const;
 export type Lang = (typeof LANGS)[number];
 
 // change it with the privacy policy: new accounts accept the version they were shown
-export const PRIVACY_VERSION = "2026-12-25";
+// the date, then a number when it changes twice in a day
+export const PRIVACY_VERSION = "2026-12-25.2";
 
 export const LIMITS = {
   email: 254,
@@ -30,7 +32,10 @@ export const LIMITS = {
   body: 5000, // required
   signature: 60, // may be empty
   cover: 40, // id of a drawing in src/data/cards.ts, may be empty
-  stickers: 12, // on one page
+  stickers: 12, // on each page, photos included
+  photos: 6, // in one letter
+  photo: 200 * 1024, // bytes
+  photosPerUser: 200,
   lettersPerUser: 200,
   captcha: 2048, // Turnstile token
 } as const;
@@ -47,8 +52,19 @@ export const INKS = ["black", "brown", "blue", "green", "red", "pink", "purple",
 export const PAPERS = ["plain", "ruled", "grid", "xin", "blush", "kraft", "parchment", "night"] as const;
 // what the recipient opens to get the card: see src/components/Opening.tsx
 export const OPENINGS = ["envelope", "gift", "mailbox", "curtain", "bottle", "none"] as const;
-// id: see src/data/stickers.ts. x, y: its centre, whole percents of the page
-export type Sticker = { id: string; x: number; y: number };
+// all whole numbers. x, y: its centre, percents of the page. w: its width, percent of that of the page.
+// r: its height, percent of its width. left: on the left page, else on the written one
+export type Sticker = {
+  id: string; // see src/data/stickers.ts
+  x: number;
+  y: number;
+  w: number;
+  r: number;
+  left: boolean;
+  photo?: string; // of the writer: a data URL when sent, an address when read
+};
+// those of the stickers sent before a choice existed
+export const STUCK = { w: 22, r: 100, left: false };
 export type Look = {
   font: (typeof FONTS)[number];
   ink: (typeof INKS)[number];
@@ -73,6 +89,7 @@ export type ErrorCode =
   | "not_found" // 404
   | "email_taken" // 409
   | "quota" // 409
+  | "photo_quota" // 409
   | "too_large" // 413
   | "rate_limited" // 429
   | "server_error"; // 500

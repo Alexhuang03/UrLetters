@@ -66,6 +66,8 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
   const [busy, setBusy] = useState(false);
   const [askAuth, setAskAuth] = useState<AuthStep>();
   const [preview, setPreview] = useState(false);
+  // where the next sticker goes, and the page a narrow screen shows
+  const [left, setLeft] = useState(false);
   const sending = useRef(false);
 
   // the server says whether we are logged in and confirmed: if not, ask, then send again
@@ -102,6 +104,7 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
   });
 
   const setLook = (look: Look) => setDraft({ ...draft, look });
+  const stuck = { items: draft.look.stickers, onItems: (stickers: Look["stickers"]) => setLook({ ...draft.look, stickers }) };
 
   const covers = drawings(lang);
   const theme = covers.find((d) => d.id === draft.cover)?.theme;
@@ -136,8 +139,21 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
             </fieldset>
           )}
           <p className="hint">{t.write.hint}</p>
-          <LetterCard cover={draft.cover} look={draft.look} title={draft.title} body={draft.body}>
-            <StickerHandles items={draft.look.stickers} onItems={(stickers) => setLook({ ...draft.look, stickers })} />
+          <LetterCard
+            cover={draft.cover}
+            look={draft.look}
+            title={draft.title}
+            body={draft.body}
+            turned={left}
+            onTurn={setLeft}
+            left={
+              <>
+                <StickerHandles {...stuck} left />
+                {!draft.look.stickers.some((s) => s.left) && <p className="sheet-blank">{t.write.left}</p>}
+              </>
+            }
+          >
+            <StickerHandles {...stuck} />
             <p className="sheet-date">{formatDate(Date.now(), lang)}</p>
             <label className="sr-only" htmlFor="title">
               {t.write.greeting}
@@ -155,7 +171,14 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
               {t.write.count(draft.body.length)}
             </p>
           </LetterCard>
-          <LookPanel look={draft.look} theme={theme ?? "everyday"} onLook={setLook} onPreview={() => setPreview(true)} />
+          <LookPanel
+            look={draft.look}
+            theme={theme ?? "everyday"}
+            left={left}
+            onLeft={setLeft}
+            onLook={setLook}
+            onPreview={() => setPreview(true)}
+          />
         </fieldset>
         {error && (
           <p role="alert" className="error">
