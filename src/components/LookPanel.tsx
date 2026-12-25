@@ -1,17 +1,29 @@
 import { useEffect, useState } from "react";
-import { FONTS, INKS, LIMITS, PAPERS } from "../../shared/api.ts";
+import type { ReactNode } from "react";
+import { FONTS, INKS, LIMITS, OPENINGS, PAPERS } from "../../shared/api.ts";
 import type { Look } from "../../shared/api.ts";
 import type { Theme } from "../data/cards.ts";
 import { stickerName, stickersOf, stickerSrc } from "../data/stickers.ts";
 import { loadFont } from "../fonts.ts";
 import { useLang, useStrings } from "../i18n/index.ts";
+import { openingSrc } from "./Opening.tsx";
 
-const PARTS = ["font", "ink", "paper", "stickers"] as const;
+const PARTS = ["font", "ink", "paper", "stickers", "opening"] as const;
 // where the next sticker lands: corners first
 const SPOTS = [[18, 86], [82, 14], [82, 86], [18, 14], [50, 88], [84, 50], [16, 50], [50, 12]] as const;
 
 // shown while the card is open: see .look in styles.css
-export function LookPanel({ look, theme, onLook }: { look: Look; theme: Theme; onLook: (look: Look) => void }) {
+export function LookPanel({
+  look,
+  theme,
+  onLook,
+  onPreview,
+}: {
+  look: Look;
+  theme: Theme;
+  onLook: (look: Look) => void;
+  onPreview: () => void;
+}) {
   const t = useStrings();
   const lang = useLang();
   // on a small screen, one part at a time
@@ -19,7 +31,13 @@ export function LookPanel({ look, theme, onLook }: { look: Look; theme: Theme; o
   // each choice is written in its own font
   useEffect(() => FONTS.forEach(loadFont), []);
 
-  const choices = <K extends "font" | "ink" | "paper">(key: K, ids: readonly Look[K][], names: Record<Look[K], string>, chip: string) => (
+  const choices = <K extends "font" | "ink" | "paper" | "opening">(
+    key: K,
+    ids: readonly Look[K][],
+    names: Record<Look[K], string>,
+    chip: string,
+    more?: ReactNode,
+  ) => (
     <fieldset className={`look-${key}`} data-shown={part === key || undefined}>
       <legend>{t.look[key]}</legend>
       {ids.map((id) => (
@@ -27,10 +45,12 @@ export function LookPanel({ look, theme, onLook }: { look: Look; theme: Theme; o
           <input type="radio" name={key} className="sr-only" checked={look[key] === id} onChange={() => onLook({ ...look, [key]: id })} />
           <span className={`chip ${chip}`} {...{ [`data-${key}`]: id }}>
             {key === "font" && "Aa 字"}
+            {key === "opening" && (id === "none" ? "–" : <img src={openingSrc(id)} alt="" />)}
           </span>
           <span className={key === "ink" ? "sr-only" : undefined}>{names[id]}</span>
         </label>
       ))}
+      {more}
     </fieldset>
   );
 
@@ -67,6 +87,15 @@ export function LookPanel({ look, theme, onLook }: { look: Look; theme: Theme; o
           {t.look.hint(look.stickers.length)}
         </p>
       </fieldset>
+      {choices(
+        "opening",
+        OPENINGS,
+        t.look.openings,
+        "chip-opening",
+        <button type="button" className="quiet" disabled={look.opening === "none"} onClick={onPreview}>
+          {t.look.preview}
+        </button>,
+      )}
     </section>
   );
 }

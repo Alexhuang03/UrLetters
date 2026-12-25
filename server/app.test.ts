@@ -20,7 +20,7 @@ const LETTER = {
   body: "Dear you,\n\nSee you soon.",
   signature: "A.",
   cover: "collines",
-  look: { font: "hand", ink: "blue", paper: "kraft", stickers: [{ id: "cat", x: 20, y: 80 }] },
+  look: { font: "hand", ink: "blue", paper: "kraft", stickers: [{ id: "cat", x: 20, y: 80 }], opening: "gift" },
 };
 
 async function start(t: TestContext, options: Partial<Options> = {}) {
@@ -265,7 +265,7 @@ test("the longest allowed letter fits under the body cap", async (t) => {
   const { client } = await start(t);
   const api = client();
   await api("POST", "/api/signup", ALICE);
-  const look = { font: "script", ink: "purple", paper: "parchment", stickers: Array(12).fill({ id: "x".repeat(20), x: 100, y: 100 }) };
+  const look = { font: "script", ink: "purple", paper: "parchment", stickers: Array(12).fill({ id: "x".repeat(20), x: 100, y: 100 }), opening: "envelope" };
   // control characters are the worst case once JSON-escaped
   const worst = { title: "é".repeat(80), body: `a${"\u0001".repeat(4999)}`, signature: "é".repeat(60), cover: "x".repeat(40), look };
   assert.equal((await api("POST", "/api/letters", worst)).status, 201);
@@ -310,6 +310,8 @@ test("invalid input", async (t) => {
     { ...LETTER, look: { ...LETTER.look, font: "url(https://evil.test)" } },
     { ...LETTER, look: { ...LETTER.look, ink: "#fff" } },
     { ...LETTER, look: { ...LETTER.look, paper: ["plain"] } },
+    { ...LETTER, look: { ...LETTER.look, opening: undefined } },
+    { ...LETTER, look: { ...LETTER.look, opening: "../gift" } },
     { ...LETTER, look: { ...LETTER.look, stickers: "cat" } },
     { ...LETTER, look: { ...LETTER.look, stickers: Array(13).fill({ id: "cat", x: 1, y: 1 }) } },
     { ...LETTER, look: { ...LETTER.look, stickers: [null] } },
@@ -503,6 +505,18 @@ test("a database without covers and looks is upgraded", async (t) => {
   db.close();
   assert.equal(letter.cover, "");
   assert.deepEqual(JSON.parse(letter.look as string), PLAIN);
+});
+
+test("a letter sent before the openings gets the usual one", async (t) => {
+  const { client, sql } = await start(t);
+  const api = client();
+  await api("POST", "/api/signup", ALICE);
+  const { token } = (await api("POST", "/api/letters", LETTER)).body;
+  assert.equal((await api("GET", `/api/letters/${token}`)).body.look.opening, "gift");
+
+  const { opening, ...old } = LETTER.look;
+  sql(`UPDATE letters SET look = '${JSON.stringify(old)}'`);
+  assert.deepEqual((await api("GET", `/api/letters/${token}`)).body.look, { ...old, opening: PLAIN.opening });
 });
 
 test("signup requires a valid captcha when Turnstile is on", async (t) => {

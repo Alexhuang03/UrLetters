@@ -1,0 +1,191 @@
+/* ── openings ──
+   closed: the card is hidden behind the layers. opening: it comes out, then the layers go.
+   layers have the shape of the card and lie exactly over it. --from and --small: the card inside.
+   the animation of .card3d-scene is the last to end: Opening.tsx waits for it */
+.opening { --t: 2800ms; position: relative; isolation: isolate; }
+.opening > div { position: relative; z-index: 2; }
+
+.opening > img,
+.opening-tap {
+  position: absolute;
+  top: 20px;
+  right: 0;
+  left: 0;
+  width: var(--card);
+  aspect-ratio: 5 / 7;
+  margin: 0 auto;
+}
+
+.opening > img { z-index: 4; opacity: 0; transition: opacity 400ms, scale 400ms cubic-bezier(0.34, 1.6, 0.6, 1); pointer-events: none; }
+.opening[data-ready] > img { opacity: 1; }
+.opening > .op-back, .opening > .op-flapin, .opening > .op-roll { z-index: 1; }
+.opening > .op-front { z-index: 3; }
+.opening > .op-burst { z-index: 5; }
+
+/* ── closed ── */
+.opening[data-stage="closed"] > div { visibility: hidden; }
+.opening[data-stage="closed"] > .op-burst,
+.opening[data-stage="closed"] > .op-flapin { opacity: 0; }
+.opening[data-stage="closed"] > img { transform-origin: 50% 80%; animation: op-breathe 3.8s ease-in-out infinite; }
+.opening:has(.opening-tap:hover) > img { scale: 1.035; }
+
+.opening-tap {
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--ink);
+}
+.opening-tap span:first-child { padding-top: 4%; font: 600 clamp(22px, 3.4dvh, 28px)/1.2 var(--font-letter); }
+.opening-tap span:last-child { padding: 8px 16px; border-radius: 999px; background: var(--surface); box-shadow: 0 2px 10px rgb(60 40 20 / 0.18); font-size: 14px; }
+
+@keyframes op-breathe { 50% { translate: 0 -1%; rotate: 0.7deg; } }
+
+/* ── opening ── */
+.opening:not([data-stage="out"]) .card3d-bar,
+.opening:not([data-stage="out"]) + .after { visibility: hidden; }
+.opening:not([data-stage="out"]) .card3d-hint,
+.opening:not([data-stage="out"]) .card3d-scene::after { opacity: 0; }
+.opening .card3d-hint { transition: opacity 400ms; }
+.opening:not([data-stage="out"]) .card3d-tilt { animation: none; }
+
+.opening[data-stage="opening"] > div { animation: op-above var(--t) both; }
+.opening[data-stage="opening"] .card3d-scene { animation: op-card var(--t) both; }
+.opening[data-stage="opening"] > img { animation: op-fade var(--t) both; }
+.opening[data-stage="opening"] > .op-burst { transform-origin: 50% 43%; animation: op-burst 1400ms ease-out var(--pop) both; }
+
+/* the card passes in front of the layers once it is clear of them */
+@keyframes op-above { from, 64% { z-index: 2; } 64.01%, to { z-index: 7; } }
+@keyframes op-above-early { from, 36% { z-index: 2; } 36.01%, to { z-index: 7; } }
+@keyframes op-fade { from, 58% { opacity: 1; } 76%, to { opacity: 0; } }
+@keyframes op-drop {
+  from, 34% { translate: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1); }
+  64% { translate: 0 40%; animation-timing-function: ease-in; }
+  to { translate: 0 62%; }
+}
+/* rises out of what holds it, then grows into place */
+@keyframes op-card {
+  from, 32% { translate: 0 var(--from); scale: var(--small); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  64% { translate: 0 -18%; scale: 0.6; animation-timing-function: cubic-bezier(0.3, 1.35, 0.5, 1); }
+  to { translate: 0; scale: 1; }
+}
+@keyframes op-burst {
+  from { opacity: 0; scale: 0.15; }
+  20% { opacity: 1; }
+  60% { opacity: 1; scale: 1; }
+  to { opacity: 0; scale: 1.12; translate: 0 6%; }
+}
+
+/* envelope: the seal comes off, the flap lifts */
+.opening[data-kind="envelope"] { --from: 10.7%; --small: 0.6; --pop: 1200ms; }
+.opening[data-stage="opening"][data-kind="envelope"] > :is(.op-back, .op-front) { animation-name: op-fade, op-drop; }
+.opening[data-stage="opening"] > .op-seal { transform-origin: 50% 64%; animation-name: op-seal; }
+.opening[data-stage="opening"] > .op-flap { transform-origin: 50% 27.2%; animation-name: op-flap; }
+.opening[data-stage="opening"] > .op-flapin { transform-origin: 50% 27.2%; animation-name: op-flapin, op-drop; }
+
+@keyframes op-seal {
+  6% { scale: 1.12; }
+  10% { scale: 0.96; rotate: -4deg; translate: 0; opacity: 1; animation-timing-function: ease-in; }
+  24%, to { scale: 0.9; rotate: 16deg; translate: 3% 16%; opacity: 0; }
+}
+@keyframes op-flap {
+  from, 12% { opacity: 1; transform: perspective(1400px) rotateX(0); animation-timing-function: ease-in; }
+  22% { opacity: 1; transform: perspective(1400px) rotateX(90deg); }
+  22.01%, to { opacity: 0; transform: perspective(1400px) rotateX(90deg); }
+}
+@keyframes op-flapin {
+  from, 22% { opacity: 0; transform: perspective(1400px) rotateX(90deg); }
+  22.01% { opacity: 1; transform: perspective(1400px) rotateX(90deg); animation-timing-function: ease-out; }
+  34%, 58% { opacity: 1; transform: perspective(1400px) rotateX(180deg); }
+  76%, to { opacity: 0; transform: perspective(1400px) rotateX(180deg); }
+}
+
+/* present: it shakes, the lid flies off */
+.opening[data-kind="gift"] { --from: 16.6%; --small: 0.47; --pop: 750ms; }
+.opening[data-stage="opening"][data-kind="gift"] > img { transform-origin: 50% 92%; }
+.opening[data-stage="opening"][data-kind="gift"] > :is(.op-back, .op-front) { animation-name: op-fade, op-drop, op-shake; }
+.opening[data-stage="opening"] > .op-lid { animation-name: op-lid, op-shake; }
+.opening[data-stage="opening"][data-kind="gift"] > .op-burst { transform-origin: 50% 43%; }
+
+@keyframes op-shake { 4% { rotate: -2.4deg; } 8% { rotate: 2.4deg; } 12% { rotate: -2.4deg; } 16% { rotate: 1.6deg; } 20% { rotate: 0deg; } }
+@keyframes op-lid {
+  from, 19% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  38% { opacity: 1; transform: translate(12%, -34%) rotate(16deg); animation-timing-function: ease-in; }
+  54%, to { opacity: 0; transform: translate(30%, -18%) rotate(46deg); }
+}
+
+/* mailbox: the flag goes down, the door falls open */
+.opening[data-kind="mailbox"] { --from: 7.1%; --small: 0.33; --pop: 1000ms; }
+.opening[data-kind="mailbox"] > .op-garden { z-index: 5; }
+.opening[data-stage="opening"][data-kind="mailbox"] > div { animation-name: op-above-early; }
+.opening[data-stage="opening"][data-kind="mailbox"] .card3d-scene { animation-name: op-card-near; }
+.opening[data-stage="opening"] > .op-flag { transform-origin: 84% 60.6%; animation-name: op-fade, op-flag; }
+.opening[data-stage="opening"] > .op-door { transform-origin: 50% 79.6%; animation-name: op-fade, op-door; }
+
+@keyframes op-flag { from, 3% { rotate: 0deg; } 13% { rotate: 98deg; } 16%, to { rotate: 90deg; } }
+@keyframes op-door {
+  from, 14% { transform: perspective(1200px) rotateX(0); animation-timing-function: ease-in; }
+  32% { transform: perspective(1200px) rotateX(-152deg); }
+  37% { transform: perspective(1200px) rotateX(-140deg); }
+  42%, to { transform: perspective(1200px) rotateX(-152deg); }
+}
+@keyframes op-card-near {
+  from, 34% { translate: 0 var(--from); scale: var(--small); filter: brightness(0.6); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1.12); }
+  60% { filter: brightness(1); }
+  to { translate: 0; scale: 1; }
+}
+
+/* theatre: the curtains part, the light comes up on the card */
+.opening[data-kind="curtain"] { --from: 8.3%; --small: 0.66; --pop: 1300ms; }
+.opening[data-stage="opening"][data-kind="curtain"] .card3d-scene { animation-name: op-card-lit; }
+.opening[data-stage="opening"] > .op-left { transform-origin: 2% 50%; animation-name: op-fade, op-part; }
+.opening[data-stage="opening"] > .op-right { transform-origin: 98% 50%; animation-name: op-fade, op-part; }
+
+@keyframes op-part { from, 6% { transform: none; animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); } 50%, to { transform: scaleX(0.15); } }
+@keyframes op-card-lit {
+  from, 22% { filter: brightness(0.35); }
+  48% { filter: brightness(1.08); }
+  from, 62% { translate: 0 var(--from); scale: var(--small); animation-timing-function: cubic-bezier(0.3, 1.3, 0.5, 1); }
+  to { translate: 0; scale: 1; filter: none; }
+}
+
+/* bottle: the cork pops, the roll slides out along the neck and unrolls into the card */
+.opening[data-kind="bottle"] { --t: 3200ms; --pop: 380ms; }
+.opening[data-kind="bottle"] > :is(.op-roll, .op-glass, .op-cork) { rotate: 9deg; transform-origin: 50% 80%; }
+.opening[data-kind="bottle"] > .op-sea { z-index: 5; }
+.opening[data-stage="closed"][data-kind="bottle"] > :is(.op-roll, .op-glass, .op-cork) { animation-name: op-float; }
+.opening[data-stage="opening"][data-kind="bottle"] > div { animation-name: op-above-early; }
+.opening[data-stage="opening"][data-kind="bottle"] .card3d-scene { animation-name: op-card-unroll; }
+.opening[data-stage="opening"] > :is(.op-glass, .op-sea) { animation-name: op-sink; }
+.opening[data-stage="opening"] > .op-cork { animation-name: op-cork; }
+.opening[data-stage="opening"] > .op-roll { animation-name: op-roll; }
+.opening[data-stage="opening"][data-kind="bottle"] > .op-burst { transform-origin: 58% 24%; }
+
+@keyframes op-float { from, to { rotate: 5deg; } 50% { rotate: 12deg; translate: 0 -1.4%; } }
+@keyframes op-sink { from, 40% { opacity: 1; translate: 0; } 60%, to { opacity: 0; translate: 0 22%; } }
+@keyframes op-cork {
+  from { opacity: 1; transform: none; }
+  8% { transform: translateY(1.4%); animation-timing-function: cubic-bezier(0.1, 0.8, 0.4, 1); }
+  18% { opacity: 1; }
+  28%, to { opacity: 0; transform: translateY(-24%); }
+}
+@keyframes op-roll {
+  from, 16% { opacity: 1; rotate: 9deg; transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.4, 1); }
+  42% { opacity: 1; rotate: 9deg; transform: translateY(-52%); animation-timing-function: ease-in-out; }
+  56% { opacity: 1; rotate: 0deg; transform: translateY(-16%) scale(1.5); }
+  62%, to { opacity: 0; rotate: 0deg; transform: translateY(-16%) scale(1.5); }
+}
+@keyframes op-card-unroll {
+  from, 54% { opacity: 0; scale: 0.2 0.46; }
+  60% { opacity: 1; scale: 0.2 0.46; animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1.15); }
+  to { opacity: 1; scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening > *, .opening .card3d-scene { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+}

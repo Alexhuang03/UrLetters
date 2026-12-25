@@ -45,6 +45,8 @@ export type PasswordChange = { current: string; password: string };
 export const FONTS = ["book", "hand", "script", "type", "round", "modern"] as const;
 export const INKS = ["black", "brown", "blue", "green", "red", "pink", "purple", "gold"] as const;
 export const PAPERS = ["plain", "ruled", "grid", "xin", "blush", "kraft", "parchment", "night"] as const;
+// what the recipient opens to get the card: see src/components/Opening.tsx
+export const OPENINGS = ["envelope", "gift", "mailbox", "curtain", "bottle", "none"] as const;
 // id: see src/data/stickers.ts. x, y: its centre, whole percents of the page
 export type Sticker = { id: string; x: number; y: number };
 export type Look = {
@@ -52,8 +54,9 @@ export type Look = {
   ink: (typeof INKS)[number];
   paper: (typeof PAPERS)[number];
   stickers: Sticker[];
+  opening: (typeof OPENINGS)[number];
 };
-export const PLAIN: Look = { font: "book", ink: "black", paper: "plain", stickers: [] };
+export const PLAIN: Look = { font: "book", ink: "black", paper: "plain", stickers: [], opening: "envelope" };
 
 export type LetterDraft = { title: string; body: string; signature: string; cover: string; look: Look };
 export type Letter = LetterDraft & { createdAt: number };

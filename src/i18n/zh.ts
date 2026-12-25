@@ -69,6 +69,9 @@ export const zh: Strings = {
     fonts: { book: "宋体", hand: "楷体", script: "行书", type: "小薇体", round: "快乐体", modern: "黑体" },
     inks: { black: "黑色", brown: "棕色", blue: "蓝色", green: "绿色", red: "红色", pink: "粉色", purple: "紫色", gold: "金色" },
     papers: { plain: "米白", ruled: "横线", grid: "方格", xin: "红线信笺", blush: "碎花", kraft: "牛皮纸", parchment: "羊皮纸", night: "星空" },
+    opening: "开启动画",
+    openings: { envelope: "信封", gift: "礼物", mailbox: "信箱", curtain: "帷幕", bottle: "漂流瓶", none: "无" },
+    preview: "预览动画",
     hint: (n) => `点击粘贴，拖动移动。${n} / ${LIMITS.stickers}`,
     add: (name) => `粘贴：${name}`,
     move: (name) => `${name}：拖动或使用方向键移动`,
@@ -131,6 +134,7 @@ export const zh: Strings = {
     confirm: "永久删除您的账户和所有信件？已分享的链接将失效。",
   },
   letter: {
+    tap: "点击打开",
     loading: "正在加载信件…",
     reply: "您也来写一封",
     gone: "找不到信件",

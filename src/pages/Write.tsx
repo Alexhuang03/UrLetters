@@ -8,6 +8,8 @@ import type { AuthStep } from "../components/AuthDialog.tsx";
 import { formatDate, LetterCard } from "../components/LetterCard.tsx";
 import { LinkField, letterUrl } from "../components/LinkField.tsx";
 import { LookPanel } from "../components/LookPanel.tsx";
+import { Modal } from "../components/Modal.tsx";
+import { Opening } from "../components/Opening.tsx";
 import { StickerHandles } from "../components/Stickers.tsx";
 import { Themes } from "../components/Themes.tsx";
 import { DEFAULT_COVER, drawings } from "../data/cards.ts";
@@ -63,6 +65,7 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [askAuth, setAskAuth] = useState<AuthStep>();
+  const [preview, setPreview] = useState(false);
   const sending = useRef(false);
 
   // the server says whether we are logged in and confirmed: if not, ask, then send again
@@ -152,7 +155,7 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
               {t.write.count(draft.body.length)}
             </p>
           </LetterCard>
-          <LookPanel look={draft.look} theme={theme ?? "everyday"} onLook={setLook} />
+          <LookPanel look={draft.look} theme={theme ?? "everyday"} onLook={setLook} onPreview={() => setPreview(true)} />
         </fieldset>
         {error && (
           <p role="alert" className="error">
@@ -163,6 +166,14 @@ export function Write({ draft, setDraft }: { draft: LetterDraft; setDraft: (draf
           {busy ? t.write.sending : t.write.send}
         </button>
       </form>
+
+      {preview && (
+        <Modal className="preview" label={t.look.preview} onClose={() => setPreview(false)}>
+          <Opening kind={draft.look.opening}>
+            <LetterCard {...draft} createdAt={Date.now()} />
+          </Opening>
+        </Modal>
+      )}
 
       {askAuth && (
         <AuthDialog

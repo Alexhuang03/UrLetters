@@ -69,6 +69,9 @@ export const en: Strings = {
     fonts: { book: "Book", hand: "Handwritten", script: "Calligraphy", type: "Typewriter", round: "Round", modern: "Modern" },
     inks: { black: "Black", brown: "Brown", blue: "Blue", green: "Green", red: "Red", pink: "Pink", purple: "Purple", gold: "Gold" },
     papers: { plain: "Ivory", ruled: "Lined", grid: "Squared", xin: "Red lines", blush: "Flowers", kraft: "Kraft", parchment: "Parchment", night: "Starry night" },
+    opening: "Opening",
+    openings: { envelope: "Envelope", gift: "Present", mailbox: "Mailbox", curtain: "Curtains", bottle: "Message in a bottle", none: "None" },
+    preview: "See the animation",
     hint: (n) => `Click to stick, then drag to move. ${n} / ${LIMITS.stickers}`,
     add: (name) => `Stick: ${name}`,
     move: (name) => `${name}: drag it, or use the arrow keys`,
@@ -131,6 +134,7 @@ export const en: Strings = {
     confirm: "Permanently delete your account and all your letters? Shared links will stop working.",
   },
   letter: {
+    tap: "Click to open it",
     loading: "Loading the letter…",
     reply: "Write one yourself",
     gone: "Letter not found",

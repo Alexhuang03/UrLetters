@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Letter } from "../../shared/api.ts";
 import { ApiError, errorMessage, getLetter } from "../api.ts";
 import { LetterCard } from "../components/LetterCard.tsx";
+import { Opening } from "../components/Opening.tsx";
 import { useStrings } from "../i18n/index.ts";
 import { Link } from "../router.tsx";
 
@@ -27,7 +28,9 @@ export function LetterView({ token }: { token: string }) {
     return (
       <>
         <h1 className="sr-only">{t.common.forYou}</h1>
-        <LetterCard {...letter} />
+        <Opening kind={letter.look.opening}>
+          <LetterCard {...letter} />
+        </Opening>
         <p className="after">
           <Link to="/">{t.letter.reply}</Link>
         </p>

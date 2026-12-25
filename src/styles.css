@@ -13,6 +13,7 @@
   --focus: var(--brown);
   --paper: #fcf7ea;
   --side: clamp(16px, 4vw, 88px);
+  --card: min(400px, 100% - 12px, max(300px, 48dvh));
   color-scheme: light;
 }
 
@@ -328,6 +329,11 @@ dialog::backdrop { background: rgb(30 22 15 / 0.6); }
 .viewer figure { margin: 12px 0 0; text-align: center; }
 .viewer figcaption { margin-bottom: 12px; }
 
+/* the letter as its recipient gets it */
+.preview { --card: min(400px, 100% - 12px, max(240px, 48dvh)); width: min(940px, calc(100vw - 24px)); }
+/* the layers that fall must not make it scroll */
+.preview .opening { overflow: clip; overflow-clip-margin: 40px; }
+
 .picture { max-width: 100%; max-height: 70dvh; height: auto; border-radius: 12px; }
 
 .missing { padding: 48px 16px; border: 1px dashed var(--line); border-radius: 12px; }
@@ -408,6 +414,8 @@ dialog::backdrop { background: rgb(30 22 15 / 0.6); }
 .look-paper { grid-template-columns: repeat(4, 1fr); }
 .look-stickers { grid-template-columns: repeat(5, 1fr); }
 .look-stickers .hint { grid-column: 1 / -1; margin: 0; font-size: 13px; }
+.look-opening { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.look-opening button { grid-column: 1 / -1; justify-self: center; }
 .look-tabs { display: none; }
 
 .chip {
@@ -421,6 +429,7 @@ dialog::backdrop { background: rgb(30 22 15 / 0.6); }
   transition: border-color 200ms, box-shadow 200ms;
 }
 .chip-font { font: calc(var(--page-size) * 1.15)/1 var(--page-font); white-space: nowrap; }
+.chip-opening img { width: 44px; height: 44px; }
 .chip-ink { width: 30px; height: 30px; margin: 0; border: 0; border-radius: 50%; background: var(--pen); }
 input:checked + .chip { border-color: var(--brown); box-shadow: 0 0 0 1px var(--brown); }
 input:checked + .chip-ink { box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px var(--brown); }
@@ -445,11 +454,16 @@ input:focus-visible + .chip { outline: 2px solid var(--focus); outline-offset: 5
   .look .chip:not(.chip-ink) { height: 40px; }
   .look label { font-size: 11px; }
   .look-stickers { gap: 4px; }
+  .look-opening { gap: 6px; }
+  .chip-opening img { width: 36px; height: 36px; }
 }
 @media (max-width: 599.98px) {
   .look-paper { grid-template-columns: repeat(4, 1fr); }
   .look-font { grid-template-columns: repeat(3, 1fr); }
   .look-stickers img { max-width: 54px; }
+  .look-opening { grid-template-columns: repeat(3, 1fr); }
+  /* the five names in view */
+  .look-tabs button { padding: 0 6px; font-size: 13px; }
 }
 
 /* fields written straight on the paper, at the place of the text they become */
@@ -611,13 +625,13 @@ img.sticker { filter: drop-shadow(0 1px 2px rgb(50 32 15 / 0.4)); }
   height: 34px;
   translate: -50%;
   background: radial-gradient(closest-side, rgb(50 32 15 / 0.45), transparent);
-  transition: width 900ms;
+  transition: width 900ms, opacity 500ms;
 }
 
 .card3d-tilt {
   position: relative;
   /* fixed shape: the front layers are drawn on it */
-  width: min(400px, 100% - 12px, max(300px, 48dvh));
+  width: var(--card);
   aspect-ratio: 5 / 7;
   margin: 0 auto;
   transform-style: preserve-3d;

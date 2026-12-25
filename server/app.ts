@@ -6,7 +6,9 @@ import {
   INKS,
   LANGS,
   LIMITS,
+  OPENINGS,
   PAPERS,
+  PLAIN,
   PRIVACY_VERSION,
   type Credentials,
   type Lang,
@@ -44,7 +46,8 @@ const DAY = 24 * HOUR;
 const MAILS_PER_ADDRESS = 6;
 const MAILS_PER_DAY = 250;
 const LETTER_COLUMNS = "title, body, signature, cover, look, created_at AS createdAt";
-const withLook = (row: Record<string, unknown>) => ({ ...row, look: JSON.parse(row.look as string) });
+// PLAIN completes the letters sent before a choice existed
+const withLook = (row: Record<string, unknown>) => ({ ...row, look: { ...PLAIN, ...JSON.parse(row.look as string) } });
 
 function field(input: unknown, key: string) {
   const value = (input as Record<string, unknown> | null)?.[key];
@@ -83,9 +86,10 @@ function look(input: unknown): Look {
   const font = choice(FONTS, field(input, "font"));
   const ink = choice(INKS, field(input, "ink"));
   const paper = choice(PAPERS, field(input, "paper"));
+  const opening = choice(OPENINGS, field(input, "opening"));
   const { stickers } = input as Record<string, unknown>;
   if (!Array.isArray(stickers) || stickers.length > LIMITS.stickers) throw new Fail("invalid_input");
-  return { font, ink, paper, stickers: stickers.map(sticker) };
+  return { font, ink, paper, stickers: stickers.map(sticker), opening };
 }
 
 function draft(input: unknown): LetterDraft {

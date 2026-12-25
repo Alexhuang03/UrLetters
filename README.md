@@ -16,7 +16,7 @@ Un site pour exposer des dessins et des photos, écrire des lettres et les parta
 
 ```
 src/                  interface React (Vite)
-  components/         galerie (CircularGallery), thèmes, carte 3D de la lettre, animations (Effects), dialogues
+  components/         galerie (CircularGallery), thèmes, carte 3D de la lettre, ouverture (Opening), animations (Effects), dialogues
   pages/              accueil, écriture, mes lettres, lecture
   data/cards.ts       vos dessins
   data/stickers.ts    les autocollants de chaque thème
@@ -27,7 +27,7 @@ src/                  interface React (Vite)
 server/               serveur Node sans dépendance (API, sessions, SQLite, fichiers statiques)
 shared/api.ts         contrat entre l'interface et le serveur
 public/art/           vos images ; relief/ contient les couches des couvertures, stickers/ les autocollants
-tools/art/            dessins des couvertures et des autocollants, atelier de peinture (facultatif)
+tools/art/            dessins des couvertures, des autocollants et des ouvertures, atelier de peinture (facultatif)
 data/                 base SQLite, créée au démarrage, jamais versionnée
 ```
 
@@ -72,11 +72,12 @@ Le script dessine chaque couverture, la fait repeindre par Edge ou Chrome sans f
 
 ## Personnalisation des lettres
 
-Les identifiants autorisés (`FONTS`, `INKS`, `PAPERS`) sont dans `shared/api.ts` : le serveur refuse tout le reste. Leur apparence est dans `src/styles.css`, leur nom dans `src/i18n/`. Les lettres envoyées gardent ces identifiants : ne les renommez pas.
+Les identifiants autorisés (`FONTS`, `INKS`, `PAPERS`, `OPENINGS`) sont dans `shared/api.ts` : le serveur refuse tout le reste. Leur apparence est dans `src/styles.css`, leur nom dans `src/i18n/`. Les lettres envoyées gardent ces identifiants : ne les renommez pas.
 
 - **Polices** : elles sont servies par votre site, jamais par un autre, donc la lettre a le même aspect sur tous les appareils. Ce sont des polices libres (licence OFL) des paquets [Fontsource](https://fontsource.org), chargées par `src/fonts.ts` et choisies dans `src/styles.css` : Gelasio et Noto Serif SC, Patrick Hand et LXGW WenKai, Dancing Script et Zhi Mang Xing, Courier Prime et ZCOOL XiaoWei, Nunito et ZCOOL KuaiLe, Noto Sans SC. Un lecteur ne télécharge que la police de sa lettre et, pour le chinois, que les morceaux utiles. Leurs licences sont publiées avec le site, dans `fonts.LICENSE.txt`.
 - **Couleurs** : chaque encre a une version claire (`--chalk`) pour la feuille « Nuit étoilée ».
 - **Autocollants** : 12 au plus par lettre, placés sous le texte pour ne jamais cacher un mot. Pour en ajouter un, déposez une image carrée dans `public/art/stickers/<id>.webp` et nommez-la dans `src/data/stickers.ts`. Ceux fournis se refont avec `node tools/art/stickers.mjs`.
+- **Ouverture** : ce que le destinataire ouvre pour faire sortir la carte (enveloppe, cadeau, boîte aux lettres, rideaux, bouteille à la mer, ou aucune). Un premier clic fait sortir la carte, un second l'ouvre. Code : `src/components/Opening.tsx`, mouvements : `Opening.css`. Les dessins de `public/art/openings/` se refont avec `node tools/art/openings.mjs`. Une lettre envoyée avant ce choix arrive dans une enveloppe. Si l'appareil demande moins d'animations, la carte apparaît tout de suite.
 
 ## Galerie de l'accueil
 
