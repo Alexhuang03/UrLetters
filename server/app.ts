@@ -4,7 +4,6 @@ import { resolve } from "node:path";
 import {
   FONTS,
   INKS,
-  LANGS,
   LIMITS,
   OPENINGS,
   PAPERS,
@@ -12,7 +11,6 @@ import {
   PRIVACY_VERSION,
   STUCK,
   type Credentials,
-  type Lang,
   type LetterDraft,
   type Look,
   type Sticker,
@@ -156,12 +154,6 @@ function draft(input: unknown): LetterDraft {
   return { title, body, signature, cover, look: look((input as Record<string, unknown>).look) };
 }
 
-function language(input: unknown) {
-  const lang = field(input, "lang") as Lang;
-  if (!LANGS.includes(lang)) throw new Fail("invalid_input");
-  return lang;
-}
-
 const digest = (code: string) => createHash("sha256").update(code).digest("hex");
 
 // CSRF: browsers always send Origin on POST and DELETE
@@ -195,7 +187,7 @@ export function createApp({ dbPath, distDir, dev = false, trustCf = false, captc
   setInterval(purgeUnverified, HOUR).unref();
 
   // a new code replaces the previous one
-  async function sendCode(userId: number, email: string, lang: Lang) {
+  async function sendCode(userId: number, email: string) {
     // name+anything@ is one mailbox
     limitAccount(`mail ${email.replace(/\+[^@]*/, "")}`, MAILS_PER_ADDRESS, DAY);
     limitAccount("mail", MAILS_PER_DAY, DAY);
@@ -205,7 +197,7 @@ export function createApp({ dbPath, distDir, dev = false, trustCf = false, captc
       Date.now() + CODE_TTL,
       userId,
     );
-    await mailer!(email, lang, code);
+    await mailer!(email, code);
   }
 
   // call it after readJson: while a slow body arrives, the account can go and its id be given to another
@@ -270,7 +262,6 @@ export function createApp({ dbPath, distDir, dev = false, trustCf = false, captc
         limit(`signup ${ip}`, 10, HOUR);
         const input = await readJson(req);
         const { email, password } = credentials(input);
-        const lang = language(input);
         // kept as proof that the current privacy policy was accepted
         if (field(input, "privacy") !== PRIVACY_VERSION) throw new Fail("invalid_input");
         limit(`signup ${ip} ${email}`, 5, HOUR);
@@ -292,7 +283,7 @@ export function createApp({ dbPath, distDir, dev = false, trustCf = false, captc
         if (!row) throw new Fail("email_taken");
         sessions.start(res, row.id as number);
         // a failed send is not fatal: the visitor can ask for another code
-        if (mailer) await sendCode(row.id as number, email, lang).catch((err) => console.error(err));
+        if (mailer) await sendCode(row.id as number, email).catch((err) => console.error(err));
         return send(res, 201, { email, verified: !mailer });
       }
       case "POST /api/login": {
@@ -327,12 +318,12 @@ export function createApp({ dbPath, distDir, dev = false, trustCf = false, captc
         return send(res, 204);
       }
       case "POST /api/verify/resend": {
-        const lang = language(await readJson(req));
+        await readJson(req);
         const user = requireUser(req);
         if (!isVerified(user)) {
           limitAccount(`resend ${user.email}`, 3, HOUR);
           limit(`resend ${ip}`, 10, HOUR);
-          await sendCode(user.id, user.email, lang);
+          await sendCode(user.id, user.email);
         }
         return send(res, 204);
       }

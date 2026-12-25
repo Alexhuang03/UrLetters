@@ -1,4 +1,4 @@
-import type { Config, Credentials, ErrorCode, Letter, Lang, LetterDraft, OwnLetter, PasswordChange, SignupRequest, User } from "../shared/api.ts";
+import type { Config, Credentials, ErrorCode, Letter, LetterDraft, OwnLetter, PasswordChange, SignupRequest, User } from "../shared/api.ts";
 import { strings } from "./i18n/index.ts";
 
 type Failure = ErrorCode | "network";
@@ -42,7 +42,7 @@ export const signup = (s: SignupRequest) => call<User>("POST", "/signup", s);
 export const login = (c: Credentials) => call<User>("POST", "/login", c);
 export const logout = () => call<void>("POST", "/logout", {});
 export const verify = (code: string) => call<void>("POST", "/verify", { code });
-export const resendCode = (lang: Lang) => call<void>("POST", "/verify/resend", { lang });
+export const resendCode = () => call<void>("POST", "/verify/resend", {});
 export const changePassword = (c: PasswordChange) => call<void>("POST", "/account/password", c);
 export const deleteAccount = (password: string) => call<void>("POST", "/account/delete", { password });
 export const createLetter = (d: LetterDraft) => call<{ token: string }>("POST", "/letters", d);

@@ -12,7 +12,7 @@ import { turnstile } from "./captcha.ts";
 import { brevo } from "./mail.ts";
 
 const PASSWORD = "correct horse battery";
-const CONSENT = { privacy: PRIVACY_VERSION, lang: "fr" };
+const CONSENT = { privacy: PRIVACY_VERSION };
 const ALICE = { email: "alice@example.com", password: PASSWORD, ...CONSENT };
 const BOB = { email: "bob@example.com", password: PASSWORD, ...CONSENT };
 const LETTER = {
@@ -654,8 +654,8 @@ test("Turnstile verification sends the secret and token, and trusts only success
 
 // a server that verifies addresses, and the codes it sent
 async function startVerifying(t: TestContext, options: Partial<Options> = {}) {
-  const sent: { to: string; lang: string; code: string }[] = [];
-  const app = await start(t, { mailer: async (to, lang, code) => void sent.push({ to, lang, code }), ...options });
+  const sent: { to: string; code: string }[] = [];
+  const app = await start(t, { mailer: async (to, code) => void sent.push({ to, code }), ...options });
   return { ...app, sent, last: () => sent.at(-1)!.code };
 }
 const wrongCode = (code: string) => (code === "000000" ? "111111" : "000000");
@@ -664,10 +664,10 @@ test("an address is confirmed by code before a letter can be sent", async (t) =>
   const { client, sent, last, sql } = await startVerifying(t);
   const api = client();
 
-  const signup = await api("POST", "/api/signup", { ...ALICE, lang: "zh" });
+  const signup = await api("POST", "/api/signup", ALICE);
   assert.deepEqual(signup.body, { email: ALICE.email, verified: false });
   assert.match(last(), /^\d{6}$/);
-  assert.deepEqual([sent[0].to, sent[0].lang], [ALICE.email, "zh"]);
+  assert.equal(sent[0].to, ALICE.email);
   assert.notEqual(sql("SELECT code FROM users")[0].code, last(), "stored hashed");
 
   const early = await api("POST", "/api/letters", LETTER);
@@ -689,11 +689,11 @@ test("a code dies after five tries or with time, and a new one replaces it", asy
   for (let i = 0; i < 5; i++) await api("POST", "/api/verify", { code: wrongCode(first) });
   assert.equal((await api("POST", "/api/verify", { code: first })).status, 400);
 
-  assert.equal((await api("POST", "/api/verify/resend", { lang: "en" })).status, 204);
+  assert.equal((await api("POST", "/api/verify/resend", {})).status, 204);
   sql("UPDATE users SET code_expires = 1");
   assert.equal((await api("POST", "/api/verify", { code: last() })).status, 400);
 
-  await api("POST", "/api/verify/resend", { lang: "en" });
+  await api("POST", "/api/verify/resend", {});
   assert.equal((await api("POST", "/api/verify", { code: last() })).status, 204);
 });
 
@@ -701,8 +701,8 @@ test("codes cannot be requested without end", async (t) => {
   const { client, sent } = await startVerifying(t);
   const api = client();
   await api("POST", "/api/signup", ALICE);
-  for (let i = 0; i < 3; i++) assert.equal((await api("POST", "/api/verify/resend", { lang: "fr" })).status, 204);
-  assert.equal((await api("POST", "/api/verify/resend", { lang: "fr" })).status, 429);
+  for (let i = 0; i < 3; i++) assert.equal((await api("POST", "/api/verify/resend", {})).status, 204);
+  assert.equal((await api("POST", "/api/verify/resend", {})).status, 429);
   assert.equal(sent.length, 4);
 });
 
@@ -741,7 +741,7 @@ test("a resend held open cannot confirm the next account", async (t) => {
   const [{ id }] = sql("SELECT id FROM users");
 
   const { hostname, port } = new URL(base);
-  const body = JSON.stringify({ lang: "fr" });
+  const body = JSON.stringify({ slow: true });
   const status = new Promise<number>((done, fail) => {
     const held = request(
       {
@@ -786,12 +786,12 @@ test("signup survives a mail failure", async (t) => {
   const { client } = await start(t, { mailer: async () => Promise.reject(new Error("down")) });
   const api = client();
   assert.equal((await api("POST", "/api/signup", ALICE)).status, 201);
-  assert.equal((await api("POST", "/api/verify/resend", { lang: "fr" })).status, 500);
+  assert.equal((await api("POST", "/api/verify/resend", {})).status, 500);
 });
 
 test("signup records which privacy policy was accepted", async (t) => {
   const { client, sql } = await start(t);
-  for (const bad of [{ privacy: undefined }, { privacy: "1999-01-01" }, { lang: "de" }, { lang: undefined }]) {
+  for (const bad of [{ privacy: undefined }, { privacy: "1999-01-01" }]) {
     assert.equal((await client()("POST", "/api/signup", { ...ALICE, ...bad })).status, 400);
   }
   await client()("POST", "/api/signup", ALICE);
@@ -805,14 +805,15 @@ test("Brevo gets the key, the address and the code", async (t) => {
   const fetched = t.mock.method(globalThis, "fetch", async () => new Response("{}", { status }));
   const send = brevo("key", "lettres@example.com");
 
-  await send("alice@example.com", "en", "123456");
+  await send("alice@example.com", "123456");
   const [url, init] = fetched.mock.calls[0].arguments as unknown as [string, RequestInit];
   assert.equal(url, "https://api.brevo.com/v3/smtp/email");
   assert.equal((init.headers as Record<string, string>)["api-key"], "key");
   const body = JSON.parse(String(init.body));
   assert.deepEqual(body.to, [{ email: "alice@example.com" }]);
+  assert.match(body.subject, /verification code/);
   assert.match(body.textContent, /123456/);
 
   status = 401;
-  await assert.rejects(send("alice@example.com", "fr", "123456"), /Brevo answered 401/);
+  await assert.rejects(send("alice@example.com", "123456"), /Brevo answered 401/);
 });

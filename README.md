@@ -6,7 +6,7 @@ Un site pour exposer des dessins et des photos, écrire des lettres et les parta
 - Carte ouverte, la fenêtre « Personnaliser » règle la police (latine et chinoise), la couleur du texte et la feuille, et propose des autocollants assortis au thème, à glisser sur la page. Le destinataire voit la lettre ainsi décorée.
 
 - Visiter le site et lire une lettre reçue ne demande aucun compte.
-- Le compte (e-mail et mot de passe) n'est demandé qu'au moment d'envoyer une lettre. L'adresse se confirme par un code à 6 chiffres reçu par e-mail.
+- Le compte (e-mail et mot de passe) n'est demandé qu'au moment d'envoyer une lettre. L'adresse se confirme par un code à 6 chiffres reçu par e-mail (message toujours en anglais, texte dans `server/mail.ts`).
 - Couvertures en relief façon papier découpé, classées par thème (Noël, Nouvel An, Nouvel An lunaire, anniversaire, amour, mariage, naissance, Halloween), avec une animation que chacun peut arrêter. Cinq techniques de peinture : encre, huile, impressionniste, paysage romantique, aquarelle.
 - Interface en français, anglais et chinois : la langue du navigateur est choisie par défaut, les boutons en haut de page permettent d'en changer.
 - Toute personne qui possède le lien peut lire la lettre. L'auteur peut la supprimer depuis « Mes lettres ».

@@ -5,7 +5,7 @@
 // POST   /api/login           Credentials  -> 200 User + session cookie
 // POST   /api/logout          {}           -> 204
 // POST   /api/verify          { code }     -> 204 (session)
-// POST   /api/verify/resend   { lang }     -> 204 (session)
+// POST   /api/verify/resend   {}           -> 204 (session)
 // GET    /api/me                           -> 200 { user: User | null }
 // POST   /api/account/password PasswordChange -> 204, new cookie (session; other sessions end)
 // POST   /api/account/delete   { password }   -> 204 (session; letters and links go too)
@@ -43,7 +43,7 @@ export const LIMITS = {
 export type Credentials = { email: string; password: string };
 export type User = { email: string; verified: boolean };
 // captcha is required when Config has a site key
-export type SignupRequest = Credentials & { captcha?: string; privacy: string; lang: Lang };
+export type SignupRequest = Credentials & { captcha?: string; privacy: string };
 export type Config = { captchaSiteKey: string | null };
 export type PasswordChange = { current: string; password: string };
 // how the page looks: ids only, drawn by src/styles.css. sent letters keep them: do not rename one

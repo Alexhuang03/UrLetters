@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { LIMITS, PRIVACY_VERSION } from "../../shared/api.ts";
 import { ApiError, errorMessage, getConfig, login, resendCode, signup, verify } from "../api.ts";
-import { useLang, useStrings } from "../i18n/index.ts";
+import { useStrings } from "../i18n/index.ts";
 import { Modal } from "./Modal.tsx";
 import { Turnstile } from "./Turnstile.tsx";
 
@@ -22,7 +22,6 @@ export function AuthDialog({
   onClose: () => void;
 }) {
   const t = useStrings();
-  const lang = useLang();
   const [step, setStep] = useState(start);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -85,7 +84,7 @@ export function AuthDialog({
     if (waiting) return;
     run(async () => {
       const user = isNew
-        ? await signup({ email, password, captcha, privacy: PRIVACY_VERSION, lang })
+        ? await signup({ email, password, captcha, privacy: PRIVACY_VERSION })
         : await login({ email, password });
       if (!user.verified && (isNew || mustVerify)) go("code");
       else done();
@@ -102,7 +101,7 @@ export function AuthDialog({
 
   const resend = () =>
     run(async () => {
-      await resendCode(lang);
+      await resendCode();
       setCode("");
       setResent(true);
     });
