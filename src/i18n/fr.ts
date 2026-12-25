@@ -76,7 +76,7 @@ export const fr = {
     opening: "Ouverture",
     openings: { envelope: "Enveloppe", gift: "Cadeau", mailbox: "Boîte aux lettres", curtain: "Rideaux", bottle: "Bouteille à la mer", none: "Aucune" },
     preview: "Voir l'animation",
-    hint: (n: number) => `Cliquez pour coller, glissez pour déplacer, tirez le coin pour agrandir. ${n} / ${LIMITS.stickers}`,
+    hint: (n: number) => `Cliquez ou glissez sur une page pour coller, tirez le coin pour agrandir. ${n} / ${LIMITS.stickers}`,
     add: (name: string) => `Coller : ${name}`,
     move: (name: string) => `${name} : glissez, ou utilisez les flèches du clavier, + et - pour la taille`,
     remove: (name: string) => `Retirer : ${name}`,

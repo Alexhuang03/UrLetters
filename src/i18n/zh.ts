@@ -77,7 +77,7 @@ export const zh: Strings = {
     opening: "开启动画",
     openings: { envelope: "信封", gift: "礼物", mailbox: "信箱", curtain: "帷幕", bottle: "漂流瓶", none: "无" },
     preview: "预览动画",
-    hint: (n) => `点击粘贴，拖动移动，拉动右下角调整大小。${n} / ${LIMITS.stickers}`,
+    hint: (n) => `点击或拖到页面上即可粘贴，拉动右下角调整大小。${n} / ${LIMITS.stickers}`,
     add: (name) => `粘贴：${name}`,
     move: (name) => `${name}：拖动或使用方向键移动，按 + 和 - 调整大小`,
     remove: (name) => `移除：${name}`,

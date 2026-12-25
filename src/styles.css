@@ -441,9 +441,10 @@ input:checked + .chip-ink { box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px va
 .look label:hover .chip { border-color: var(--brown); }
 input:focus-visible + .chip { outline: 2px solid var(--focus); outline-offset: 5px; }
 
-.look-sticker { min-height: 0; padding: 4px; border: 0; border-radius: 12px; background: none; }
+.look-sticker { min-height: 0; padding: 4px; border: 0; border-radius: 12px; background: none; touch-action: none; -webkit-touch-callout: none; user-select: none; }
 .look-stickers img { width: 100%; max-width: 68px; aspect-ratio: 1; filter: drop-shadow(0 1px 2px rgb(50 32 15 / 0.35)); transition: scale 260ms cubic-bezier(0.34, 1.7, 0.6, 1); }
 .look-sticker:not(:disabled):hover img { scale: 1.12; }
+.look-ghost { position: fixed; z-index: 10; width: 84px; translate: -50% -50%; filter: drop-shadow(0 6px 8px rgb(50 32 15 / 0.35)); pointer-events: none; }
 
 @media (max-width: 1099.98px) {
   .look { position: sticky; z-index: 2; bottom: 0; margin: 12px -16px 0; padding: 6px 12px 10px; border-width: 1px 0 0; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 24px rgb(60 40 20 / 0.12); }
@@ -865,7 +866,7 @@ img.print { filter: none; outline: calc(1.6cqi + 1px) solid #fffdf8; outline-off
   .card3d[data-open]:not([data-turned]) .card3d-back { visibility: hidden; transition: opacity 250ms 450ms, visibility 0s 700ms; }
   .card3d[data-turned] .card3d-tilt { translate: 100%; }
   .card3d[data-turned] .card3d-cover { transform: translateZ(1px) rotateY(-180deg); }
-  .card3d[data-turned] .card3d-back { opacity: 1; transition-delay: 0s; }
+  .card3d[data-turned] .card3d-back { opacity: 1; pointer-events: auto; transition-delay: 0s; }
   .card3d[data-turned] .card3d-inside { opacity: 0; visibility: hidden; transition: opacity 300ms, visibility 0s 300ms; }
 }
 
@@ -876,6 +877,7 @@ img.print { filter: none; outline: calc(1.6cqi + 1px) solid #fffdf8; outline-off
   .card3d[data-open] .card3d-tilt { translate: 50%; }
   .card3d[data-open] .card3d-scene::after { width: 820px; }
   .card3d[data-open] :is(.card3d-front, .card3d-back) { opacity: 1; }
+  .card3d[data-open] .card3d-back { pointer-events: auto; }
 }
 
 .after { text-align: center; }

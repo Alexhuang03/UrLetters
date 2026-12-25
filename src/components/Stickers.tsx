@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
+import { LIMITS } from "../../shared/api.ts";
 import type { Sticker } from "../../shared/api.ts";
 import { stickerName, stickerSrc } from "../data/stickers.ts";
 import { useLang, useStrings } from "../i18n/index.ts";
@@ -39,6 +40,18 @@ export function fit(s: Sticker): Sticker {
   return { ...s, w, x: inside(s.x, w / 2 + 2), y: inside(s.y, (w * s.r) / 280 + 1) };
 }
 
+// the page of the open card under the pointer, and the place on it
+export function pageAt(x: number, y: number) {
+  const page = document.elementFromPoint(x, y)?.closest(".card3d-inside, .card3d-back");
+  if (!page) return;
+  const box = page.getBoundingClientRect();
+  return {
+    left: page.matches(".card3d-back"),
+    x: ((x - box.left) / box.width) * 100,
+    y: ((y - box.top) / box.height) * 100,
+  };
+}
+
 // over the text: what the writer grabs
 export function StickerHandles({
   items,
@@ -73,6 +86,14 @@ export function StickerHandles({
     set(i, resize ? { ...from, w: from.w + dx + dy } : { ...from, x: from.x + dx, y: from.y + dy / 1.4 });
   }
 
+  // let go over the other page: it goes there. a photo stays on the left one, see LookPanel
+  function drop(e: PointerEvent, i: number) {
+    const s = items[i]!;
+    const spot = s.photo ? undefined : pageAt(e.clientX, e.clientY);
+    if (!spot || spot.left === left || items.filter((o) => o.left === spot.left).length >= LIMITS.stickers) return;
+    set(i, { ...s, ...spot });
+  }
+
   function press(e: KeyboardEvent, i: number) {
     const s = items[i]!;
     if (e.key === "ArrowLeft") set(i, { ...s, x: s.x - 2 });
@@ -99,6 +120,7 @@ export function StickerHandles({
               aria-label={t.look.move(name)}
               onPointerDown={(e) => grab(e, i)}
               onPointerMove={(e) => drag(e, i)}
+              onPointerUp={(e) => drop(e, i)}
               onKeyDown={(e) => press(e, i)}
             />
             <button type="button" className="sticker-off" aria-label={t.look.remove(name)} onClick={() => remove(i)}>

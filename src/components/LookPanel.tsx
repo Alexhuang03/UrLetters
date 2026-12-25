@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { PointerEvent, ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { FONTS, INKS, LIMITS, OPENINGS, PAPERS, STUCK } from "../../shared/api.ts";
 import type { Look, Sticker } from "../../shared/api.ts";
 import type { Theme } from "../data/cards.ts";
@@ -8,7 +9,7 @@ import { loadFont } from "../fonts.ts";
 import { useLang, useStrings } from "../i18n/index.ts";
 import { readPhoto } from "../photo.ts";
 import { openingSrc } from "./Opening.tsx";
-import { fit } from "./Stickers.tsx";
+import { fit, pageAt } from "./Stickers.tsx";
 
 const PARTS = ["font", "ink", "paper", "stickers", "opening"] as const;
 // where the next sticker lands: corners first
@@ -58,6 +59,31 @@ export function LookPanel({
     onLook(next);
   };
 
+  // pulled from the panel, a sticker follows the pointer and lands where it is let go.
+  // not the browser's own drag: over the text, that one pastes the address of the picture
+  const pull = useRef({ x: 0, y: 0, moved: false });
+  const [ghost, setGhost] = useState<{ id: string; x: number; y: number }>();
+
+  function grab(e: PointerEvent<HTMLElement>) {
+    if (e.button) return;
+    pull.current = { x: e.clientX, y: e.clientY, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  function drag(e: PointerEvent<HTMLElement>, id: string) {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    pull.current.moved ||= Math.hypot(e.clientX - pull.current.x, e.clientY - pull.current.y) > 10; // a finger shakes
+    if (pull.current.moved) setGhost({ id, x: e.clientX, y: e.clientY });
+  }
+
+  function drop(e: PointerEvent, id: string) {
+    setGhost(undefined);
+    const spot = pull.current.moved ? pageAt(e.clientX, e.clientY) : undefined;
+    if (!spot) return;
+    onLeft(spot.left);
+    if (onPage(latest.current.look.stickers, spot.left) < LIMITS.stickers) stick({ ...STUCK, id, ...spot });
+  }
+
   // on the left page only: under the text, a photo would make it unreadable
   async function addPhotos(files: File[]) {
     setReading(true);
@@ -94,7 +120,7 @@ export function LookPanel({
           <input type="radio" name={key} className="sr-only" checked={look[key] === id} onChange={() => onLook({ ...look, [key]: id })} />
           <span className={`chip ${chip}`} {...{ [`data-${key}`]: id }}>
             {key === "font" && "Aa 字"}
-            {key === "opening" && (id === "none" ? "–" : <img src={openingSrc(id)} alt="" />)}
+            {key === "opening" && (id === "none" ? "–" : <img src={openingSrc(id)} alt="" draggable={false} />)}
           </span>
           <span className={key === "ink" ? "sr-only" : undefined}>{names[id]}</span>
         </label>
@@ -132,14 +158,24 @@ export function LookPanel({
             aria-label={t.look.add(stickerName(id, lang)!)}
             className="look-sticker"
             disabled={onPage(look.stickers, left) >= LIMITS.stickers}
-            onClick={() => {
+            onPointerDown={grab}
+            onPointerMove={(e) => drag(e, id)}
+            onPointerUp={(e) => drop(e, id)}
+            onPointerCancel={() => setGhost(undefined)}
+            onClick={(e) => {
+              if (e.detail && pull.current.moved) return; // the end of a pull, not a click. 0: the keyboard
               const [x, y] = SPOTS[onPage(look.stickers, left) % SPOTS.length]!;
               stick({ ...STUCK, id, x, y, left });
             }}
           >
-            <img src={stickerSrc(id)} alt="" />
+            <img src={stickerSrc(id)} alt="" draggable={false} />
           </button>
         ))}
+        {ghost &&
+          createPortal(
+            <img className="look-ghost" src={stickerSrc(ghost.id)} alt="" style={{ left: ghost.x, top: ghost.y }} />,
+            document.body,
+          )}
         <p id="stickers-hint" className="hint">
           {t.look.hint(onPage(look.stickers, left))}
         </p>

@@ -77,7 +77,7 @@ export const en: Strings = {
     opening: "Opening",
     openings: { envelope: "Envelope", gift: "Present", mailbox: "Mailbox", curtain: "Curtains", bottle: "Message in a bottle", none: "None" },
     preview: "See the animation",
-    hint: (n) => `Click to stick, drag to move, pull the corner to resize. ${n} / ${LIMITS.stickers}`,
+    hint: (n) => `Click or drag onto a page to stick, pull the corner to resize. ${n} / ${LIMITS.stickers}`,
     add: (name) => `Stick: ${name}`,
     move: (name) => `${name}: drag it, or use the arrow keys, + and - for the size`,
     remove: (name) => `Remove: ${name}`,
