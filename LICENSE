@@ -1,0 +1,70 @@
+UrLetters
+Copyright (c) 2026 Alex Huang (https://github.com/Alexhuang03)
+All rights reserved. Tous droits réservés.
+
+
+ENGLISH
+
+1. This licence covers the source code, drawings, texts and other files of this
+   repository, except the third-party parts listed in section 4.
+
+2. You may read these files on GitHub, use the features GitHub gives its users
+   on public repositories under its Terms of Service (viewing and forking on
+   GitHub), and use the website run by the author.
+
+3. Everything else needs the prior written permission of the author. In
+   particular, without it you may not copy, modify, publish, distribute, host,
+   sell or sublicense these files, in whole or in part, nor use them in another
+   project, commercial or not. To ask for permission, open an issue at
+   https://github.com/Alexhuang03/UrLetters/issues
+
+4. Third-party parts stay under their own licences, which this one does not
+   change:
+   - src/components/CircularGallery.tsx and CircularGallery.css: React Bits,
+     (c) 2026 David Haz, MIT + Commons Clause, see
+     src/components/CircularGallery.LICENSE.md
+   - the fonts, installed from the Fontsource packages: SIL Open Font License
+   - the other packages installed by npm: the licence of each package
+
+5. Letters and photos sent through the website belong to the people who wrote
+   or added them.
+
+6. These files are provided "as is", without warranty of any kind. To the extent
+   allowed by law, the author is not liable for any damage arising from them.
+
+If the two versions differ, the French one prevails.
+
+
+FRANÇAIS
+
+1. Cette licence couvre le code source, les dessins, les textes et les autres
+   fichiers de ce dépôt, sauf les éléments de tiers cités à l'article 4.
+
+2. Vous pouvez lire ces fichiers sur GitHub, utiliser les fonctions que GitHub
+   offre à ses utilisateurs sur les dépôts publics selon ses conditions
+   d'utilisation (consulter et dupliquer sur GitHub), et utiliser le site tenu
+   par l'auteur.
+
+3. Tout le reste demande l'accord écrit préalable de l'auteur. En particulier,
+   sans cet accord, il est interdit de copier, modifier, publier, distribuer,
+   héberger, vendre ou concéder ces fichiers, en tout ou en partie, et de les
+   utiliser dans un autre projet, commercial ou non. Pour demander un accord,
+   ouvrez un ticket sur https://github.com/Alexhuang03/UrLetters/issues
+
+4. Les éléments de tiers restent sous leur propre licence, que celle-ci ne
+   modifie pas :
+   - src/components/CircularGallery.tsx et CircularGallery.css : React Bits,
+     (c) 2026 David Haz, MIT + Commons Clause, voir
+     src/components/CircularGallery.LICENSE.md
+   - les polices, installées depuis les paquets Fontsource : SIL Open Font
+     License
+   - les autres paquets installés par npm : la licence de chaque paquet
+
+5. Les lettres et les photos envoyées par le site appartiennent aux personnes
+   qui les ont écrites ou ajoutées.
+
+6. Ces fichiers sont fournis « en l'état », sans aucune garantie. Dans les
+   limites permises par la loi, l'auteur n'est pas responsable des dommages qui
+   en résulteraient.
+
+Si les deux versions diffèrent, la version française l'emporte.

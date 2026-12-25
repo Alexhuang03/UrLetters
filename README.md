@@ -182,4 +182,8 @@ La page `/confidentialite` tient lieu de politique de confidentialité et de men
 
 ## Crédits
 
-Présentation en profondeur inspirée de l'esprit de [3d-card-master](https://github.com/dongliang1993/3d-card-master), sous licence non commerciale : aucun code ni image n'en a été repris. Les illustrations de `public/art/`, relief compris, ont été dessinées pour ce site ; remplacez-les ou complétez-les avec les vôtres.
+Présentation en profondeur inspirée de l'esprit de [3d-card-master](https://github.com/dongliang1993/3d-card-master), sous licence non commerciale : aucun code ni image n'en a été repris. Les illustrations de `public/art/`, relief compris, ont été dessinées pour ce site.
+
+## Licence
+
+© 2026 Alex Huang, tous droits réservés. Vous pouvez lire ce code, mais pas le copier, le modifier, le publier ni le réutiliser sans l'accord écrit de l'auteur : voir [LICENSE](LICENSE). La galerie, les polices et les paquets npm gardent leur propre licence.
